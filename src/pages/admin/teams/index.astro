@@ -34,7 +34,7 @@ const teams = getTeams().toSorted((a, b) => (pos.get(a.slug)?.rank ?? 999) - (po
             return (
               <tr>
                 <td class="n mono">{rp?.rank ?? "–"}</td>
-                <th scope="row"><a href={`/admin/teams/${t.slug}/`} class="team-link"><TeamMark team={t} /> {t.name}</a></th>
+                <th scope="row"><a href={`/admin/teams/${t.slug}/`} class="team-link"><TeamMark team={t} /> <span>{t.name}{t.school ? <span class="school">{t.school}</span> : <span class="school none">No school set</span>}</span></a></th>
                 <td><span class="team-link"><Flag code={t.countryCode} /> {t.country}</span></td>
                 <td class="n mono">{rp?.points ?? "–"}</td>
                 <td class="n mono">{elo ? `${elo.wins}–${elo.losses}` : "0–0"}</td>
@@ -58,5 +58,13 @@ const teams = getTeams().toSorted((a, b) => (pos.get(a.slug)?.rank ?? 999) - (po
     display: inline-flex;
     align-items: center;
     gap: var(--sp-03);
+  }
+  .school {
+    display: block;
+    font-size: var(--type-label);
+    color: var(--text-secondary);
+    &.none {
+      font-style: italic;
+    }
   }
 </style>

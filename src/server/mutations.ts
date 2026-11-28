@@ -556,6 +556,7 @@ export function saveTeam(slug: string | undefined, form: FormData, logo?: Upload
     countryCode,
     founded: int(form, "founded", { required: true, min: 1990, max: 2100, label: "Founded" })!,
     coach: text(form, "coach", { max: 60 }),
+    school: text(form, "school", { max: 100 }) || undefined,
     logo: pickUpload(existing?.logo, logo),
   };
   transaction((tx) => tx.put("team", t.slug, t), actor(), existing ? "edit team" : "create team");
