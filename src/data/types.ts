@@ -23,6 +23,8 @@ export interface Team {
   countryCode: string;
   founded: number;
   coach: string;
+  /** The school the team represents, e.g. "Shanghai High School". */
+  school?: string;
   /** Uploaded logo (file name under /media/u/). */
   logo?: string;
 }

@@ -114,6 +114,7 @@ import RoleIcon from "../../components/RoleIcon.astro";
           <div>
             <p class="country"><Flag code={t.countryCode} /> {t.country}</p>
             <h1 id="team-name">{t.name}</h1>
+            {t.school && <p class="school">{t.school}</p>}
           </div>
         </div>
         <dl class="team-rows">
@@ -282,6 +283,11 @@ import RoleIcon from "../../components/RoleIcon.astro";
     }
     .country {
       color: var(--text-secondary);
+    }
+    .school {
+      margin-block-start: var(--sp-03);
+      font-size: var(--type-body);
+      text-wrap: balance;
     }
     .team-rows {
       display: grid;

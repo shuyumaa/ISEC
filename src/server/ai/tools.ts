@@ -21,7 +21,7 @@ const role = z.enum(ROLES as [string, ...string[]]);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 
 const brief = {
-  team: (t: { slug: string; name: string; tag: string }) => ({ slug: t.slug, name: t.name, tag: t.tag }),
+  team: (t: { slug: string; name: string; tag: string; school?: string }) => ({ slug: t.slug, name: t.name, tag: t.tag, school: t.school ?? null }),
   player: (p: Player) => ({ slug: p.slug, nickname: p.nickname, name: `${p.firstName} ${p.lastName}`.trim(), team: p.team || null, status: p.status ?? "active", role: p.role, role2: p.role2 ?? null }),
   event: (e: EsportsEvent) => ({ slug: e.slug, name: e.name, status: e.status, startDate: e.startDate, endDate: e.endDate, teams: e.teams }),
 };
@@ -184,7 +184,7 @@ export function adminTools(actorName: string) {
         const q = query.toLowerCase();
         const has = (...xs: (string | undefined)[]) => xs.some((x) => x?.toLowerCase().includes(q));
         return {
-          teams: getTeams().filter((t) => has(t.name, t.tag, t.slug)).slice(0, 10).map(brief.team),
+          teams: getTeams().filter((t) => has(t.name, t.tag, t.slug, t.school)).slice(0, 10).map(brief.team),
           players: getPlayers().filter((p) => has(p.nickname, p.firstName, p.lastName, p.slug, p.ign)).slice(0, 10).map(brief.player),
           events: getEvents().filter((e) => has(e.name, e.slug)).slice(0, 10).map(brief.event),
           matches: getMatches()
@@ -205,7 +205,7 @@ export function adminTools(actorName: string) {
       execute: ({ slug: s }) => {
         const t = findTeam(s);
         if (!t) throw new FormError(`No team "${s}".`);
-        return { ...brief.team(t), countryCode: t.countryCode, coach: t.coach, roster: rosterOf(t.slug).map(brief.player) };
+        return { ...brief.team(t), countryCode: t.countryCode, founded: t.founded, coach: t.coach, roster: rosterOf(t.slug).map(brief.player) };
       },
     }),
     getPlayer: tool({
@@ -284,12 +284,34 @@ export function adminTools(actorName: string) {
         countryCode: z.string().length(2),
         founded: z.number().int().min(1990).max(2100),
         coach: z.string().max(60).optional(),
+        school: z.string().max(100).optional().describe("The school the team represents"),
       }),
       execute: (input) =>
         as(() => {
           const f = new FormData();
           for (const [k, v] of Object.entries(input)) if (v !== undefined) f.set(k, String(v));
           return brief.team(saveTeam(undefined, f));
+        }),
+    }),
+    updateTeam: tool({
+      description: "Change a team's details. Only send the fields to change; school \"\" clears it.",
+      inputSchema: z.object({
+        slug,
+        name: z.string().min(1).max(60).optional(),
+        tag: z.string().min(2).max(4).optional(),
+        countryCode: z.string().length(2).optional(),
+        founded: z.number().int().min(1990).max(2100).optional(),
+        coach: z.string().max(60).optional(),
+        school: z.string().max(100).optional(),
+      }),
+      execute: ({ slug: s, ...changes }) =>
+        as(() => {
+          const t = findTeam(s);
+          if (!t) throw new FormError(`No team "${s}".`);
+          const f = new FormData();
+          const merged = { name: t.name, tag: t.tag, countryCode: t.countryCode, founded: t.founded, coach: t.coach, school: t.school ?? "", ...changes };
+          for (const [k, v] of Object.entries(merged)) if (v !== undefined) f.set(k, String(v));
+          return brief.team(saveTeam(t.slug, f));
         }),
     }),
     createPlayer: tool({
@@ -535,4 +557,4 @@ export function adminTools(actorName: string) {
   };
 }
 
-export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings"] as const;
+export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "updateTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings"] as const;

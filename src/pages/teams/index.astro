@@ -18,11 +18,14 @@ import Flag from "../../components/Flag.astro";
       sorted.map((t) => (
         <li>
           <a href={`/teams/${t.slug}/`}>
-            <TeamMark team={t} size="lg" />
-            <strong>{t.name}</strong>
-            <span class="subtle">
-              {rankOf(t.slug) ? `Rank #${rankOf(t.slug)} · ` : ""}
-              <Flag code={t.countryCode} /> {t.country}
+            <TeamMark team={t} size="md" />
+            <span class="team-text">
+              <strong class="line">{t.name}</strong>
+              {t.school && <span class="line school"><span>{t.school}</span></span>}
+              <span class="line meta">
+                {rankOf(t.slug) && <span class="rank mono">#{rankOf(t.slug)}</span>}
+                <Flag code={t.countryCode} /> {t.country}
+              </span>
             </span>
           </a>
         </li>
@@ -32,20 +35,40 @@ import Flag from "../../components/Flag.astro";
   </LiveRegion>
 </Base>
 
+<script>
+  // Flag school names that don't fit, so only those scroll on hover/focus.
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) target.classList.toggle("truncated", target.scrollWidth > target.clientWidth);
+  });
+  const watch = () => document.querySelectorAll(".teams-grid .school").forEach((el) => observer.observe(el));
+  watch();
+  // Live updates replace the list; watch the new nodes too.
+  document.addEventListener("isec:hydrate", watch);
+</script>
+
 <style>
   @layer components {
+    /* Each cell draws its own right and bottom rule, so a part-filled last row
+       ends cleanly instead of showing an empty grey cell. */
     .teams-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-      gap: var(--border-width);
-      background: var(--border-subtle);
-      border: var(--border-width) solid var(--border-subtle);
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      border-block-start: var(--border-width) solid var(--border-subtle);
+      border-inline-start: var(--border-width) solid var(--border-subtle);
+
+      & > li {
+        border-inline-end: var(--border-width) solid var(--border-subtle);
+        border-block-end: var(--border-width) solid var(--border-subtle);
+      }
 
       & a {
         display: grid;
-        justify-items: start;
-        gap: var(--sp-03);
-        padding: var(--sp-06) var(--sp-05);
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--sp-04);
+        block-size: 100%;
+        box-sizing: border-box;
+        padding: var(--sp-04);
         background: var(--surface);
         text-decoration: none;
         outline-offset: calc(var(--focus-width) * -1);
@@ -54,6 +77,43 @@ import Flag from "../../components/Flag.astro";
           background: var(--layer);
         }
       }
+    }
+    .team-text {
+      display: grid;
+      gap: var(--sp-01);
+      min-inline-size: 0;
+    }
+    /* One line each; the full school name stays in the DOM and on the team page. */
+    .line {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .school {
+      color: var(--text-primary);
+      font-size: var(--type-body-sm);
+    }
+    /* A cut-off school name scrolls into view while its card is hovered or
+       focused (the .truncated flag is set by the script below). */
+    @media (prefers-reduced-motion: no-preference) {
+      .teams-grid a:is(:hover, :focus-visible) .school.truncated {
+        text-overflow: clip;
+        & > span {
+          display: inline-block;
+          margin-inline-start: 100%;
+          translate: calc(1px - 100%);
+          transition: margin-inline-start 2s ease-in, translate 2s ease-in;
+        }
+      }
+    }
+    .meta {
+      color: var(--text-secondary);
+      font-size: var(--type-label);
+    }
+    .rank {
+      margin-inline-end: var(--sp-03);
+      color: var(--text-primary);
+      font-weight: 600;
     }
   }
 </style>

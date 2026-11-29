@@ -34,6 +34,7 @@ const TOOL_LABELS: Record<string, [string, string]> = {
   createEvent: ["Create event", ""],
   updateEvent: ["Update event", ""],
   createTeam: ["Create team", ""],
+  updateTeam: ["Update team", ""],
   createPlayer: ["Add player", ""],
   updatePlayer: ["Update player", ""],
   setPlayerStatus: ["Roster move", ""],
