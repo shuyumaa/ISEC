@@ -1,8 +1,9 @@
 import type { APIRoute } from "astro";
-import { destroySession } from "../server/auth";
+import { destroySession, readSession } from "../server/auth";
 
-/** Sign out of either panel (POST only, so a link or prefetch can't do it). */
+/** Sign out of either panel (POST only, so a link or prefetch can't do it). Each lands back at its own door. */
 export const POST: APIRoute = ({ cookies, redirect }) => {
+  const wasAdmin = readSession(cookies)?.role === "admin";
   destroySession(cookies);
-  return redirect("/login/", 303);
+  return redirect(wasAdmin ? "/admin/" : "/login/", 303);
 };

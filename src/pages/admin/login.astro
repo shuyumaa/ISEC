@@ -1,5 +1,0 @@
----
-// Old address: the sign-in page is shared by both panels now.
-const next = Astro.url.searchParams.get("next");
-return Astro.redirect(next ? `/login/?next=${encodeURIComponent(next)}` : "/login/", 301);
----

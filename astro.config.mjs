@@ -29,5 +29,19 @@ export default defineConfig({
     allowedDomains: hosts,
   },
   // No inlined scripts: the CSP allows only same-origin files plus the hashed theme script.
-  vite: { build: { target: "es2022", assetsInlineLimit: 0 } },
+  vite: {
+    // Built browser files are named by content hash only (no "Admin.css" or
+    // "assistant.js"), so public pages and the sign-in page don't hint at
+    // what the private panels are called.
+    build: { target: "es2022", assetsInlineLimit: 0, rolldownOptions: { output: { assetFileNames: "_astro/[hash][extname]" } } },
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: { entryFileNames: "_astro/[hash].js", chunkFileNames: "_astro/[hash].js", assetFileNames: "_astro/[hash][extname]" },
+          },
+        },
+      },
+    },
+  },
 });

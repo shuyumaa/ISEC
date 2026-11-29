@@ -73,7 +73,7 @@ const presetTeam = Astro.url.searchParams.get("team") ?? "";
   <section class="admin-section">
     <div class="section-head">
       <h2 id="list-h">{accounts.length + 1} accounts</h2>
-      <span class="muted">Team accounts sign in at /login and can only change their own team.</span>
+      <span class="muted">Team accounts sign in at /login and can only change their own team. Admin accounts sign in only at /admin.</span>
     </div>
     <div class="table-wrap" role="region" aria-labelledby="list-h" tabindex="0">
       <table class="data-table">

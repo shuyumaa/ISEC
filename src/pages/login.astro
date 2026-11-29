@@ -4,17 +4,22 @@ import { clientIp, servedOverHttps } from "../server/origin";
 import { clearFailures, createSession, loginWait, readSession, recordFailure, verifyLogin } from "../server/auth";
 
 /*
- * One sign-in page for both panels: admins land in /admin/, team accounts in
- * /team/. `next` is honoured only for a same-site path inside the user's panel.
+ * Two doors, one form. At /login only team accounts can sign in (they land in
+ * /team/). At /admin (middleware sets adminGate) only admin accounts can. A
+ * wrong kind of account gets the same "incorrect" answer as a wrong password,
+ * so neither door reveals which usernames are admins. `next` is honoured only
+ * for a same-site path inside the user's panel.
  */
-const nextRaw = Astro.url.searchParams.get("next") ?? "";
+const gate = Astro.locals.adminGate === true;
+const want = gate ? "admin" : "team";
+const nextRaw = gate ? "" : (Astro.url.searchParams.get("next") ?? "");
 const safeNext = (role: "admin" | "team") => {
   const home = role === "admin" ? "/admin/" : "/team/";
   return nextRaw.startsWith(home) && !nextRaw.startsWith("//") && !nextRaw.includes("\\") ? nextRaw : home;
 };
 
 const already = readSession(Astro.cookies);
-if (already) return Astro.redirect(safeNext(already.role), 303);
+if (already && (already.role === want || !gate)) return Astro.redirect(safeNext(already.role), 303);
 
 let error: string | undefined;
 let username = "";
@@ -30,7 +35,8 @@ if (Astro.request.method === "POST") {
     Astro.response.headers.set("Retry-After", String(wait));
     error = `Too many attempts. Try again in ${wait < 60 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.`;
   } else {
-    const user = verifyLogin(username, password);
+    const found = verifyLogin(username, password);
+    const user = found?.role === want ? found : null;
     if (user) {
       clearFailures(ip, username);
       createSession(Astro.cookies, user, servedOverHttps(Astro.request, Astro.url));
@@ -42,9 +48,9 @@ if (Astro.request.method === "POST") {
 }
 ---
 
-<Admin title="Sign in" error={error} bare>
+<Admin title="Sign in" error={error} bare panel={want}>
   <form class="form signin" method="post" aria-labelledby="signin-title"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
-    <p id="signin-title" class="muted">One sign-in for organisers and teams. Team accounts are created by an ISEC admin.</p>
+    <p id="signin-title" class="muted">{gate ? "Sign in to manage ISEC." : "Sign in with your team account. Team accounts are created by ISEC."}</p>
     <div class="field">
       <label for="username">Username</label>
       <input id="username" name="username" type="text" value={username} autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" required enterkeyhint="next" />
