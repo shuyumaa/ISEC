@@ -14,5 +14,7 @@ declare namespace App {
     user?: import("./server/auth").SessionUser;
     /** This visitor's CSRF token (server/csrf.ts), written into every POST form. */
     csrf: string;
+    /** Set when the sign-in form is shown at /admin: only admin accounts may sign in there. */
+    adminGate?: boolean;
   }
 }

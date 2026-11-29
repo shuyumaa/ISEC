@@ -2,6 +2,7 @@
 
 ## In the app (nothing to configure)
 
+- **Hidden admin panel**: to anyone who isn't a signed-in admin, every admin address (`/admin/...` pages, `/api/admin/...`, the old `/admin/login`) answers exactly like an unknown page: the same 404, page and headers. Those guesses count towards the "URL guessing" block below. Only the exact address `isec.net.cn/admin` shows a sign-in form, and only admin accounts can sign in there. `/login` is for team accounts only. An admin trying it, or a team account trying `/admin`, gets the same "incorrect" message as a wrong password. Built CSS/JS files are named by hash only, so public pages don't hint at the panel either. After signing out, or when the 12-hour session ends, open `/admin` again.
 - **Panels**: `/admin` and `/team` (and `/api/admin`) require the right role. Access is decided on the decoded, normalised path, so `/%61dmin`, `//ADMIN` or `/a/../admin` get exactly the same sign-in check.
 - **Forms**: every state-changing request must come from this site (Origin check) **and** carry the visitor's CSRF token (`__Host-isec_csrf` cookie + `_csrf` field or `X-CSRF-Token` header). Game-server ingest URLs use their secret key instead.
 - **Sign-in throttling** (by the visitor's real address, see below):
