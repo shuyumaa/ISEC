@@ -621,14 +621,31 @@ function showStatus(message: string) {
   statusLine.hidden = false;
 }
 
+/** Replace the chosen files (the input's FileList can only be rebuilt via DataTransfer). */
+function setFiles(files: File[]) {
+  if (!filesInput) return;
+  const dt = new DataTransfer();
+  for (const f of files.slice(0, 10)) dt.items.add(f);
+  filesInput.files = dt.files;
+  showFiles();
+}
+const addFiles = (more: Iterable<File>) => setFiles([...(filesInput?.files ?? []), ...more]);
+
 function showFiles() {
   if (!preview || !filesInput) return;
   preview.replaceChildren();
-  for (const f of filesInput.files ?? []) {
+  [...(filesInput.files ?? [])].forEach((f, i) => {
     const chip = el("span", "attach-chip");
-    chip.append(el("span", "file-kind", KIND_LABEL[kindOf(f.type, f.name)] ?? "File"), el("span", "file-name", f.name));
+    const remove = el("button", "chip-remove", "×");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `Remove ${f.name}`);
+    remove.addEventListener("click", () => {
+      setFiles([...(filesInput.files ?? [])].filter((_, j) => j !== i));
+      input?.focus();
+    });
+    chip.append(el("span", "file-kind", KIND_LABEL[kindOf(f.type, f.name)] ?? "File"), el("span", "file-name", f.name), remove);
     preview.appendChild(chip);
-  }
+  });
   preview.hidden = !filesInput.files?.length;
 }
 
@@ -699,6 +716,27 @@ if (root && log && form && input) {
     form.requestSubmit();
   });
   filesInput?.addEventListener("change", showFiles);
+  // Paste a screenshot straight into the message box, or drop files on the composer.
+  input.addEventListener("paste", (e) => {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (!files.length) return;
+    e.preventDefault();
+    addFiles(files);
+  });
+  form.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    form.classList.add("dropping");
+  });
+  form.addEventListener("dragleave", (e) => {
+    if (!form.contains(e.relatedTarget as Node | null)) form.classList.remove("dropping");
+  });
+  form.addEventListener("drop", (e) => {
+    form.classList.remove("dropping");
+    if (!e.dataTransfer?.files.length) return;
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
   stopBtn?.addEventListener("click", () => void chat.stop());
   approveBar?.querySelector(".approve-all")?.addEventListener("click", () => {
     for (const id of pendingApprovals()) void chat.addToolApprovalResponse({ id, approved: true });
