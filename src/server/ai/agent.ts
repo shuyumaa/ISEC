@@ -1,7 +1,9 @@
 import { ToolLoopAgent, isStepCount } from "ai";
 import { Temporal } from "temporal-polyfill";
 import { getSettings } from "../../data";
-import { languageModel } from "./config";
+import { languageModel, nativeSearch } from "./config";
+import { googleReady } from "./google";
+import { getSearchConfig } from "./web";
 import { approvalSecret } from "../secret";
 import { WRITE_TOOLS, adminTools } from "./tools";
 
@@ -12,6 +14,10 @@ import { WRITE_TOOLS, adminTools } from "./tools";
  */
 export function adminAgent(actorName: string) {
   const today = Temporal.Now.plainDateISO().toString();
+  const own = adminTools(actorName);
+  // A configured search key wins; otherwise the provider's built-in search if it has one.
+  const search = getSearchConfig() ? {} : nativeSearch();
+  const canSearch = !!getSearchConfig() || "webSearch" in search;
   return new ToolLoopAgent({
     model: languageModel(),
     instructions: `You are the ISEC admin assistant. ISEC runs Counter-Strike 2 school esports: teams, players, events, matches, a ranking ("${getSettings().rankingName}").
@@ -26,11 +32,16 @@ How to work:
 - Deleting (deleteMatches, deleteEvent, deleteTeam, deletePlayer) and site settings (updateSettings, e.g. the coming-soon switch or the announcement bar) also go through the admin's approval. Only delete what the admin asked for; list what will go in one sentence before the call. Delete many matches in one deleteMatches call. Read getSettings before changing settings.
 - Scoreboard screenshots: read every player's K, D, A, ADR, HS%, KAST and rating if shown, match names to the roster from getMatch, then call setMapResult (if the score is new) and recordMapStats. Say which names you couldn't match.
 - Matches are MR12: a map is won at 13 (or in overtime). Times are local to the event's time zone, written YYYY-MM-DDTHH:mm.
+- Files: attachments show up as [file <id>: "name", kind …]. Spreadsheets, Word, PowerPoint, PDF and text arrive as text; use readFile to page through more (other sheets, more rows). You can make Excel files with createSpreadsheet (e.g. exports of standings or stats).
+- Pictures: editImage works like a photo editor (crop, square crop on the subject, resize, rotate, brightness/contrast, trim, make a plain background transparent, pad to square). It makes a new file; the admin sees a preview. Then setPlayerPhoto / setTeamLogo / setEventImage put a file on the site (after approval). Player photos: square, head and shoulders. Logos: square, transparent PNG.
+- Internet: ${canSearch ? "webSearch finds pages; " : "there is no search tool (no search provider is set up), so ask the admin for a link; "}openWebPage reads a public page and lists its pictures; downloadImage saves a picture to the files. Say where information came from. Only use pictures the team or player owns or that are clearly meant to be shared.
+- Google: ${googleReady() ? "googleDriveSearch and googleDriveRead read the connected Google Drive (Sheets, Docs, Slides, Forms with all responses, and other files), read-only." : "Google Drive isn't connected; if the admin asks, tell them to connect it in AI settings."}
+- More of the site: news (listNews, getNews, saveNews, deleteNews), ranking adjustments (adjustRanking), team requests (listTeamRequests, decideTeamRequest), transfer history (deleteTransfer), site wording (updateSiteText). All of these need the admin's approval like other changes.
 - Reply briefly in the admin's language. Use plain sentences and short lists; no tables wider than 4 columns.`,
-    tools: adminTools(actorName),
+    tools: { ...own, ...search } as typeof own,
     toolApproval: Object.fromEntries(WRITE_TOOLS.map((t) => [t, "user-approval" as const])),
     experimental_toolApprovalSecret: approvalSecret(),
-    stopWhen: isStepCount(16),
+    stopWhen: isStepCount(24),
     maxOutputTokens: 4000,
   });
 }

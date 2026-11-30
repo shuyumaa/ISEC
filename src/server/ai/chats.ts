@@ -27,11 +27,12 @@ export const isChatId = (id: unknown): id is string => typeof id === "string" &&
 function titleOf(messages: UIMessage[]) {
   const first = messages.find((m) => m.role === "user")?.parts.find((p) => p.type === "text");
   const t = first && "text" in first ? first.text.replace(/\s+/g, " ").trim() : "";
-  return (t.length > 60 ? `${t.slice(0, 57)}…` : t) || "Screenshot";
+  return (t.length > 60 ? `${t.slice(0, 57)}…` : t) || "Attachment";
 }
 
 const light = (messages: UIMessage[]) =>
   messages.slice(-MAX_MESSAGES).map((m) => ({ ...m, parts: m.parts.map((p) => (p.type === "file" && p.url.startsWith("data:") ? { ...p, url: "" } : p)) }));
+// Attachments are stored by server/ai/attach.ts and kept here as isec-file:<id> references.
 
 export const listChats = (owner: string): ChatSummary[] =>
   findDocs<Chat>("chat", "owner", owner)

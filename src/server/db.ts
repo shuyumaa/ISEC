@@ -53,6 +53,8 @@ function open(): DB {
   db.exec("UPDATE audit SET target = 'feed:*' WHERE target LIKE 'feed:%' AND target <> 'feed:*'");
   // Teams store their country/region name: Taiwan competes as Chinese Taipei.
   db.exec("UPDATE docs SET data = json_set(data, '$.country', 'Chinese Taipei') WHERE kind = 'team' AND json_extract(data, '$.countryCode') = 'TW' AND json_extract(data, '$.country') IS NOT 'Chinese Taipei'");
+  // The public ranking no longer explains how points are worked out: replace the old default intro.
+  db.prepare("UPDATE docs SET data = json_set(data, '$.intros.ranking', ?) WHERE kind = 'settings' AND json_extract(data, '$.intros.ranking') = ?").run("The standings of every ISEC school team.", "Points are Elo ratings worked out from every result: beat stronger teams, at bigger events, by more maps, to climb faster.");
   // Repair transfers saved with a record id different from their row key (an
   // old "team disbanded" bug): such rows could not be removed or cleared.
   db.exec("UPDATE docs SET data = json_set(data, '$.id', id) WHERE kind = 'transfer' AND json_extract(data, '$.id') IS NOT id");
@@ -111,7 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rails: { left: true, right: true, awardTitle: "Award by ISEC", awardSubtitle: "Player of the week", rankingTitle: "Ranking by ISEC", activityTitle: "Recent activity" },
   intros: {
     matches: "Times in your time zone.",
-    ranking: "Points are Elo ratings worked out from every result: beat stronger teams, at bigger events, by more maps, to climb faster.",
+    ranking: "The standings of every ISEC school team.",
     playerRank: "Overall blends rating with MVP, EVP and trophy wins.",
     season: "Top 10 players and the team of the season.",
   },

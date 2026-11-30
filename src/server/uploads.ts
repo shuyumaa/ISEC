@@ -113,7 +113,12 @@ export async function saveUpload(form: FormData, field: string, label: string): 
   const file = form.get(field);
   if (!(file instanceof File) || file.size === 0) return undefined;
   if (file.size > MAX) throw new FormError(`${label} must be 5 MB or smaller.`, field);
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  return saveUploadBytes(new Uint8Array(await file.arrayBuffer()), label, field);
+}
+
+/** Same checks and metadata stripping for bytes that didn't come from a form (the assistant). */
+export async function saveUploadBytes(bytes: Uint8Array, label: string, field?: string): Promise<string> {
+  if (bytes.length > MAX) throw new FormError(`${label} must be 5 MB or smaller.`, field);
   const ext = sniff(bytes);
   if (!ext) throw new FormError(`${label} must be a PNG, JPEG or WebP image.`, field);
   let clean: Uint8Array;

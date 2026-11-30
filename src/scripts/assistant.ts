@@ -2,7 +2,6 @@ import "./zod-jitless";
 import {
   AbstractChat,
   DefaultChatTransport,
-  convertFileListToFileUIParts,
   lastAssistantMessageIsCompleteWithApprovalResponses,
   type ChatState,
   type ChatStatus,
@@ -50,9 +49,37 @@ const TOOL_LABELS: Record<string, [string, string]> = {
   deleteTeam: ["Delete team", ""],
   deletePlayer: ["Delete player", ""],
   updateSettings: ["Change site settings", ""],
+  listFiles: ["Looked at files", "Looking at files"],
+  readFile: ["Read file", "Reading file"],
+  editImage: ["Edited image", "Editing image"],
+  createSpreadsheet: ["Made spreadsheet", "Making spreadsheet"],
+  openWebPage: ["Opened web page", "Opening web page"],
+  downloadImage: ["Downloaded picture", "Downloading picture"],
+  webSearch: ["Searched the web", "Searching the web"],
+  googleDriveSearch: ["Searched Google Drive", "Searching Google Drive"],
+  googleDriveRead: ["Read from Google Drive", "Reading from Google Drive"],
+  listNews: ["Looked at news", "Looking at news"],
+  getNews: ["Opened article", "Opening article"],
+  listTeamRequests: ["Looked at team requests", "Looking at team requests"],
+  setPlayerPhoto: ["Set player photo", ""],
+  setTeamLogo: ["Set team logo", ""],
+  setEventImage: ["Set event picture", ""],
+  removePicture: ["Remove picture", ""],
+  saveNews: ["Publish news", ""],
+  deleteNews: ["Delete article", ""],
+  adjustRanking: ["Adjust ranking", ""],
+  decideTeamRequest: ["Decide team request", ""],
+  deleteTransfer: ["Remove transfer", ""],
+  updateSiteText: ["Change site wording", ""],
 };
 /** Write tools whose approval card is styled as destructive. */
-const DANGER = new Set(["deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer"]);
+const DANGER = new Set(["deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "deleteNews", "removePicture", "deleteTransfer"]);
+/** Assistant files are stored on the server; chats refer to them as isec-file:<id>. */
+const FILE_REF = "isec-file:";
+const fileUrl = (id: string) => `/api/admin/files/${encodeURIComponent(id)}`;
+const KIND_LABEL: Record<string, string> = { sheet: "Spreadsheet", doc: "Word", slides: "Slides", pdf: "PDF", text: "Text", image: "Image" };
+const kindOf = (mediaType: string, name = "") =>
+  mediaType.startsWith("image/") ? "image" : /sheet|csv|excel/.test(mediaType) || /\.(xlsx|csv|tsv)$/i.test(name) ? "sheet" : /word/.test(mediaType) ? "doc" : /presentation/.test(mediaType) ? "slides" : /pdf/.test(mediaType) ? "pdf" : "text";
 const FIELD: Record<string, string> = {
   slug: "Record",
   matchId: "Match",
@@ -68,6 +95,9 @@ const FIELD: Record<string, string> = {
   role2: "Second role",
   scoreA: "Team A rounds",
   scoreB: "Team B rounds",
+  fileId: "File",
+  url: "Address",
+  query: "Search",
 };
 const label = (k: string) => FIELD[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
@@ -114,6 +144,15 @@ function inputRows(input: unknown): [string, string][] {
       for (const x of v as Record<string, unknown>[]) rows.push([String(x.stage), `${String(x.start ?? "").replace("T", " ")} · Bo${x.bestOf} · ${x.teamA ?? "TBD"} vs ${x.teamB ?? "TBD"}`]);
     } else if (k === "players" && Array.isArray(v)) {
       for (const p of v as Record<string, unknown>[]) rows.push([String(p.player), `${p.kills}–${p.deaths}${p.assists !== undefined ? `–${p.assists}` : ""}${p.adr !== undefined ? ` · ADR ${p.adr}` : ""}${p.rating !== undefined ? ` · ${p.rating}` : ""}`]);
+    } else if (k === "steps" && Array.isArray(v)) {
+      for (const s of v as Record<string, unknown>[]) rows.push([label(String(s.op)), Object.entries(s).filter(([n]) => n !== "op").map(([n, x]) => `${n} ${x}`).join(", ") || "yes"]);
+    } else if (k === "sheets" && Array.isArray(v)) {
+      for (const s of v as { name: string; rows: unknown[] }[]) rows.push([`Sheet ${s.name}`, `${s.rows.length} rows`]);
+    } else if (k === "changes" && Array.isArray(v)) {
+      for (const c of v as { team: string; adjust: number }[]) rows.push([c.team, `${c.adjust >= 0 ? "+" : ""}${c.adjust}`]);
+    } else if (k === "body" && Array.isArray(v)) {
+      const t = (v as string[]).join(" ");
+      rows.push(["Text", t.length > 160 ? `${t.slice(0, 159)}…` : t]);
     } else if (v && typeof v === "object" && !Array.isArray(v)) {
       for (const [k2, v2] of Object.entries(v)) if (v2 !== undefined) rows.push([label(k2), v2 === null ? "—" : Array.isArray(v2) ? v2.join(", ") : String(v2)]);
     } else rows.push([label(k), Array.isArray(v) ? v.join(", ") : v === null ? "—" : String(v)]);
@@ -352,6 +391,30 @@ function toolStack(parts: ToolPart[]) {
   return box;
 }
 
+/** Thumbnail or download link for a file a tool made or will use. */
+function filePreview(id: string, name: string, kind: string, caption?: string) {
+  const fig = el("figure", "tool-file");
+  if (kind === "image") {
+    const a = el("a");
+    a.href = fileUrl(id);
+    a.target = "_blank";
+    a.rel = "noopener";
+    const img = el("img");
+    img.src = fileUrl(id);
+    img.alt = name;
+    img.loading = "lazy";
+    a.appendChild(img);
+    fig.appendChild(a);
+  } else {
+    const a = el("a", "btn ghost small", `Download ${name}`);
+    a.href = fileUrl(id);
+    a.setAttribute("download", name);
+    fig.appendChild(a);
+  }
+  if (caption) fig.appendChild(el("figcaption", undefined, caption));
+  return fig;
+}
+
 function toolCard(part: ToolPart, compact = false) {
   const name = toolName(part);
   const [done, doing] = TOOL_LABELS[name] ?? [name, name];
@@ -360,9 +423,23 @@ function toolCard(part: ToolPart, compact = false) {
   if (!write) {
     // Read tools: one quiet line.
     const li = el("div", "tool-read");
-    const summary = inputRows(part.input).map(([, v]) => v).join(" · ");
+    // One readable line: image steps by name, no internal file ids.
+    const inp = (part.input ?? {}) as { steps?: { op: string }[]; fileId?: string; format?: string };
+    const STEP: Record<string, string> = { crop: "crop", cropSquare: "square crop", resize: "resize", rotate: "rotate", flip: "flip", adjust: "colour", grayscale: "black and white", sharpen: "sharpen", blur: "blur", trim: "trim borders", removeBackground: "transparent background", pad: "pad to square", background: "fill background" };
+    const summary = inp.steps
+      ? inp.steps.map((x) => STEP[x.op] ?? x.op).join(", ")
+      : inputRows(part.input)
+          .filter(([k]) => k !== "File")
+          .map(([, v]) => v)
+          .join(" · ");
     li.textContent = `${state === "output-available" || state === "output-error" ? done : doing + "…"}${summary ? ` ${summary}` : ""}`;
     if (state === "output-error") li.classList.add("failed");
+    const out = state === "output-available" ? (part.output as { fileId?: string; name?: string; kind?: string; size?: string } | undefined) : undefined;
+    if (out && typeof out === "object" && out.fileId) {
+      const box = el("div", "tool-result");
+      box.append(li, filePreview(out.fileId, out.name ?? "file", out.kind ?? "image", [out.name, out.size, `file ${out.fileId}`].filter(Boolean).join(" · ")));
+      return box;
+    }
     return li;
   }
   const card = el(compact ? "details" : "div", compact ? "tool-card compact" : "tool-card");
@@ -409,6 +486,9 @@ function toolCard(part: ToolPart, compact = false) {
       card.appendChild(more);
     }
   }
+  // A change that puts a picture on the site shows that picture.
+  const useFile = (part.input as { fileId?: string } | undefined)?.fileId;
+  if (useFile && !compact) card.appendChild(filePreview(useFile, "Picture to use", "image"));
   if (state === "output-error" && part.errorText) card.appendChild(el("p", "tool-error", part.errorText));
   if (state === "output-available" && part.output && typeof part.output === "object" && "url" in part.output) {
     const a = el("a", undefined, "Open it");
@@ -436,14 +516,21 @@ function messageNode(m: UIMessage) {
       const box = el("div", "msg-text");
       box.appendChild(renderText(part.text));
       li.appendChild(box);
-    } else if (part.type === "file" && part.mediaType.startsWith("image/")) {
-      if (!part.url) li.appendChild(el("span", "msg-file", "Screenshot (not kept after reload)"));
-      else {
+    } else if (part.type === "file") {
+      const kind = kindOf(part.mediaType, part.filename);
+      const ref = part.url.startsWith(FILE_REF) ? part.url.slice(FILE_REF.length) : undefined;
+      if (kind === "image" && (ref || part.url.startsWith("data:"))) {
         const img = el("img", "msg-img");
-        img.src = part.url;
-        img.alt = part.filename ?? "Attached screenshot";
+        img.src = ref ? fileUrl(ref) : part.url;
+        img.alt = part.filename ?? "Attached picture";
         li.appendChild(img);
-      }
+      } else if (ref) {
+        const a = el("a", "msg-file");
+        a.href = fileUrl(ref);
+        a.setAttribute("download", part.filename ?? "file");
+        a.append(el("span", "file-kind", KIND_LABEL[kind] ?? "File"), el("span", "file-name", part.filename ?? "file"));
+        li.appendChild(a);
+      } else li.appendChild(el("span", "msg-file", `${part.filename ?? "Attachment"} (not kept)`));
     } else if ("toolCallId" in part) {
       // Consecutive changes (2+) share one stack; reads and single changes stay as they are.
       const run: ToolPart[] = [];
@@ -521,11 +608,25 @@ function render() {
   if (jump) jump.hidden = follow || atBottom();
 }
 
+function setUploading(on: boolean) {
+  if (sendBtn) {
+    sendBtn.disabled = on;
+    sendBtn.textContent = on ? "Uploading…" : "Send";
+    sendBtn.setAttribute("aria-busy", String(on));
+  }
+}
+function showStatus(message: string) {
+  if (!statusLine) return;
+  statusLine.textContent = message;
+  statusLine.hidden = false;
+}
+
 function showFiles() {
   if (!preview || !filesInput) return;
   preview.replaceChildren();
   for (const f of filesInput.files ?? []) {
-    const chip = el("span", "attach-chip", f.name);
+    const chip = el("span", "attach-chip");
+    chip.append(el("span", "file-kind", KIND_LABEL[kindOf(f.type, f.name)] ?? "File"), el("span", "file-name", f.name));
     preview.appendChild(chip);
   }
   preview.hidden = !filesInput.files?.length;
@@ -563,13 +664,31 @@ if (root && log && form && input) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    const files: FileUIPart[] = filesInput?.files?.length ? await convertFileListToFileUIParts(filesInput.files) : [];
-    if (!text && !files.length) return;
+    const chosen = filesInput?.files?.length ? [...filesInput.files] : [];
+    if (!text && !chosen.length) return;
+    let files: FileUIPart[] = [];
+    if (chosen.length) {
+      // Upload once; the chat then refers to each file by id (no re-sending big files every turn).
+      setUploading(true);
+      try {
+        const body = new FormData();
+        for (const f of chosen) body.append("file", f);
+        const r = await fetch("/api/admin/files/", { method: "POST", body, headers: { "X-CSRF-Token": csrf() } });
+        const j = (await r.json().catch(() => ({}))) as { files?: { id: string; name: string; type: string }[]; error?: string };
+        if (!r.ok || !j.files) throw new Error(j.error ?? `Upload failed (HTTP ${r.status}).`);
+        files = j.files.map((f) => ({ type: "file", mediaType: f.type, filename: f.name, url: FILE_REF + f.id }));
+      } catch (err) {
+        showStatus((err as Error).message);
+        setUploading(false);
+        return;
+      }
+      setUploading(false);
+    }
     input.value = "";
     if (filesInput) filesInput.value = "";
     showFiles();
     follow = true;
-    void chat.sendMessage({ text: text || "Read this scoreboard.", files });
+    void chat.sendMessage({ text: text || (files.every((f) => f.mediaType.startsWith("image/")) ? "Take a look at this." : "Take a look at the attached file."), files });
   });
   // Enter sends, Shift+Enter makes a new line. IME-safe: Enter that confirms a
   // Chinese/Japanese/Korean candidate (isComposing, or keyCode 229 in Safari) never sends.

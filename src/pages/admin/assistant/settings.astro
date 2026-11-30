@@ -5,6 +5,9 @@ import ConfirmDelete from "../../../components/admin/ConfirmDelete.astro";
 import { handlePost } from "../../../server/handle";
 import { PROVIDERS, clearAiConfig, getAiConfig, listModels, saveAiConfig, testAi, type AiConfig } from "../../../server/ai/config";
 import { FormError } from "../../../server/forms";
+import { CALLBACK_PATH, GOOGLE_SCOPES, disconnectGoogle, getGoogleConfig, saveGoogleClient } from "../../../server/ai/google";
+import { SEARCH_PROVIDERS, clearSearchConfig, getSearchConfig, saveSearchConfig } from "../../../server/ai/web";
+import { servedOverHttps } from "../../../server/origin";
 
 const result = await handlePost(Astro.request, async (form, intent) => {
   if (intent === "delete") {
@@ -19,12 +22,35 @@ const result = await handlePost(Astro.request, async (form, intent) => {
       throw new FormError(`The provider returned an error: ${(e as Error).message.slice(0, 200)}`);
     }
   }
+  if (intent === "search") {
+    saveSearchConfig(form);
+    return { message: "Web search saved", redirect: "/admin/assistant/settings/#search-h" };
+  }
+  if (intent === "search-delete") {
+    clearSearchConfig();
+    return { message: "Web search key removed", redirect: "/admin/assistant/settings/#search-h" };
+  }
+  if (intent === "google") {
+    saveGoogleClient(form);
+    return { message: "Google client saved. Now connect your Google account.", redirect: "/admin/assistant/settings/#google-h" };
+  }
+  if (intent === "google-disconnect") {
+    await disconnectGoogle();
+    return { message: "Google disconnected and access withdrawn", redirect: "/admin/assistant/settings/#google-h" };
+  }
   saveAiConfig(form);
   return { message: "AI provider saved" };
 });
 if (result instanceof Response) return result;
 
 const c: AiConfig | undefined = getAiConfig();
+const search = getSearchConfig();
+const google = getGoogleConfig();
+const origin = `${servedOverHttps(Astro.request, Astro.url) ? "https" : "http"}://${Astro.url.host}`;
+const redirectUri = origin + CALLBACK_PATH;
+const native = c && ["openai", "anthropic", "gateway"].includes(c.provider);
+// Messages from the Google sign-in round trip (?error=… / ?saved=…).
+const queryError = Astro.url.searchParams.get("error")?.slice(0, 200);
 const provider = c?.provider ?? "gateway";
 // Suggestions for the model field, straight from the provider (best effort).
 let models: string[] = [];
@@ -38,7 +64,7 @@ if (c) {
 }
 ---
 
-<Admin title="AI provider" error={result?.error}>
+<Admin title="AI provider" error={result?.error ?? queryError}>
   <a slot="actions" class="btn ghost" href="/admin/assistant/">Open the assistant</a>
 
   <section class="admin-section" aria-labelledby="prov-h">
@@ -92,6 +118,88 @@ if (c) {
       </section>
     )
   }
+  <section class="admin-section" aria-labelledby="search-h">
+    <div class="section-head">
+      <h2 id="search-h">Web search</h2>
+      <span class:list={["badge", { green: !!search || native }]}>{search ? SEARCH_PROVIDERS[search.provider].label : native ? "Built in" : "Off"}</span>
+    </div>
+    <p class="muted">
+      The assistant can always open a web page you link and download pictures from public sites. To let it <em>search</em>,
+      {native ? ` it uses ${PROVIDERS[c!.provider].label}'s built-in search; add a search key below only to use Tavily or Brave instead.` : " add a search key (Gemini and OpenAI-compatible servers have no built-in search)."}
+    </p>
+    <form method="post" class="form ai-form" aria-labelledby="search-h" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+      <input type="hidden" name="intent" value="search" />
+      <ChoiceGroup name="searchProvider" legend="Search provider" value={search?.provider ?? "tavily"} options={Object.entries(SEARCH_PROVIDERS).map(([value, p]) => ({ value, label: p.label }))} />
+      <ul class="provider-hints muted search-hints">
+        {Object.entries(SEARCH_PROVIDERS).map(([id, p]) => <li data-for={id}>{p.hint}</li>)}
+      </ul>
+      <div class="field key-field">
+        <label for="searchKey">Search API key</label>
+        <input id="searchKey" name="searchKey" type="password" spellcheck="false" autocorrect="off" autocapitalize="none" maxlength="300" placeholder={search ? `Saved: ••••${search.keyHint}` : "Paste the key"} aria-describedby="search-key-hint" />
+        <span id="search-key-hint" class="hint">{search ? "Leave empty to keep the saved key." : "Stored encrypted, like the AI key."}</span>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn">Save web search</button>
+        {search && <button type="submit" class="btn ghost" name="intent" value="search-delete" formnovalidate>Remove search key</button>}
+      </div>
+    </form>
+  </section>
+
+  <section class="admin-section" aria-labelledby="google-h">
+    <div class="section-head">
+      <h2 id="google-h">Google Drive &amp; Forms</h2>
+      <span class:list={["badge", { green: !!google?.refreshSealed }]}>{google?.refreshSealed ? "Connected" : google ? "Not signed in" : "Off"}</span>
+    </div>
+    <p class="muted">Lets the assistant read Google Sheets, Docs, Slides, Forms (with every response) and files in your Drive. Read-only: it can't change or delete anything in Google.</p>
+    {
+      google?.refreshSealed ? (
+        <div class="connected">
+          <dl class="kv">
+            <div><dt>Account</dt><dd>{google.email ?? "Connected"}</dd></div>
+            <div><dt>Since</dt><dd>{google.connectedAt?.slice(0, 16).replace("T", " ")} UTC</dd></div>
+            <div><dt>Access</dt><dd>Drive, Sheets and Forms, read-only</dd></div>
+          </dl>
+          <form method="post" class="actions" aria-label="Disconnect Google"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+            <input type="hidden" name="intent" value="google-disconnect" />
+            <button type="submit" class="btn ghost">Disconnect Google</button>
+          </form>
+        </div>
+      ) : (
+        <>
+          <ol class="steps">
+            <li>In <strong>Google Cloud console</strong>, create a project and enable the <strong>Google Drive API</strong>, <strong>Google Sheets API</strong> and <strong>Google Forms API</strong>.</li>
+            <li>Set up the <strong>OAuth consent screen</strong> (External, add your own Google account as a test user).</li>
+            <li>Create an <strong>OAuth client ID</strong> of type <em>Web application</em> with this authorised redirect URI: <code class="copy">{redirectUri}</code></li>
+            <li>Paste its client ID and secret below, save, then press <em>Connect Google</em>.</li>
+          </ol>
+          <form method="post" class="form ai-form" aria-labelledby="google-h" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+            <input type="hidden" name="intent" value="google" />
+            <div class="form-grid">
+              <div class="field wide">
+                <label for="googleClientId">Client ID</label>
+                <input id="googleClientId" name="googleClientId" required maxlength="200" spellcheck="false" autocorrect="off" autocapitalize="none" value={google?.clientId ?? ""} placeholder="…apps.googleusercontent.com" />
+              </div>
+              <div class="field">
+                <label for="googleSecret">Client secret</label>
+                <input id="googleSecret" name="googleSecret" type="password" maxlength="200" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder={google ? "Saved (leave empty to keep)" : "Paste the secret"} aria-describedby="google-secret-hint" />
+                <span id="google-secret-hint" class="hint">Stored encrypted.</span>
+              </div>
+            </div>
+            <div class="actions"><button type="submit" class="btn ghost">Save client</button></div>
+          </form>
+          {
+            google && (
+              <div class="actions">
+                <a class="btn" href="/admin/assistant/google/connect/">Connect Google</a>
+                <span class="hint">Opens Google to sign in and allow read-only access ({GOOGLE_SCOPES.length - 2} permissions).</span>
+              </div>
+            )
+          }
+        </>
+      )
+    }
+    <p class="hint">Google must be reachable from this server: a server in mainland China can't reach Google without a proxy.</p>
+  </section>
 </Admin>
 
 <style>
@@ -118,6 +226,33 @@ if (c) {
     }
     .ai-form:not(:has(input[name="provider"][value="compatible"]:checked)) .base-url {
       display: none;
+    }
+    .ai-form:has(input[name="searchProvider"][value="tavily"]:checked) li[data-for="tavily"],
+    .ai-form:has(input[name="searchProvider"][value="brave"]:checked) li[data-for="brave"] {
+      display: block;
+    }
+    .key-field {
+      max-inline-size: 28rem;
+    }
+    .steps {
+      list-style: decimal;
+      display: grid;
+      gap: var(--sp-02);
+      margin: 0;
+      padding-inline-start: var(--sp-06);
+      max-inline-size: 80ch;
+      font-size: var(--type-body-sm);
+    }
+    .copy {
+      overflow-wrap: anywhere;
+      padding: 0 var(--sp-02);
+      background: var(--layer);
+      font-family: var(--font-mono);
+      user-select: all;
+    }
+    .connected {
+      display: grid;
+      gap: var(--sp-04);
     }
     .check {
       display: flex;

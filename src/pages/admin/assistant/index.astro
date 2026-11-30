@@ -12,6 +12,9 @@ const suggestions = [
   "Sign the free agent … to …",
   "Schedule every match of … with TBD teams, one Bo3 every 3 hours from 10:00.",
   "Read this scoreboard and record it for match …",
+  "Crop this photo to a square on the face and set it as …'s player photo.",
+  "Read the attached Excel sheet and add the teams and players in it.",
+  "Find …'s logo online, make the background transparent and set it as their logo.",
 ];
 ---
 
@@ -66,9 +69,10 @@ const suggestions = [
           <label for="prompt" class="visually-hidden">Message the assistant</label>
           <textarea id="prompt" rows="2" maxlength="8000" placeholder="e.g. Move frost from Northwind to Monolith, starting today. Enter sends, Shift+Enter adds a line."></textarea>
           <div class="composer-bar">
-            <label class="btn ghost small attach" for="attach"><Icon name="attach" size={16} /> Screenshot</label>
-            <input id="attach" type="file" accept="image/png,image/jpeg,image/webp" multiple class="visually-hidden" />
-            <span class="attach-preview" hidden></span>
+            <label class="btn ghost small attach" for="attach"><Icon name="attach" size={16} /> Attach</label>
+            <input id="attach" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.xlsx,.csv,.tsv,.docx,.pptx,.pdf,.txt,.md,.json" multiple class="visually-hidden" aria-describedby="attach-hint" />
+            <span id="attach-hint" class="visually-hidden">Pictures, Excel, CSV, Word, PowerPoint, PDF or text, up to 15 MB each.</span>
+            <span class="attach-preview" aria-live="polite" hidden></span>
             <span class="spacer"></span>
             <button type="button" class="btn ghost small stop" hidden>Stop</button>
             <button type="submit" class="btn small send">Send</button>
@@ -336,8 +340,59 @@ const suggestions = [
       border: var(--border-width) solid var(--border-subtle);
     }
     .chat-log :global(.msg-file) {
-      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-03);
+      max-inline-size: 100%;
+      padding: var(--sp-02) var(--sp-03);
+      border: var(--border-width) solid var(--border-subtle);
+      background: var(--layer);
+      color: var(--text-primary);
+      font-size: var(--type-body-sm);
+      text-decoration: none;
+    }
+    .chat-log :global(a.msg-file:hover) {
+      border-color: var(--border-strong);
+    }
+    :is(.chat-log, .attach-preview) :global(.file-kind) {
+      flex: none;
+      padding: 0 var(--sp-02);
+      background: var(--inverse);
+      color: var(--on-inverse);
       font-size: var(--type-label);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    :is(.chat-log, .attach-preview) :global(.file-name) {
+      min-inline-size: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    /* Pictures a tool made or will use. */
+    .chat-log :global(.tool-result) {
+      display: grid;
+      gap: var(--sp-02);
+    }
+    .chat-log :global(.tool-file) {
+      display: grid;
+      gap: var(--sp-01);
+      justify-items: start;
+      margin: 0;
+      & :global(img) {
+        display: block;
+        max-inline-size: min(14rem, 100%);
+        max-block-size: 14rem;
+        object-fit: contain;
+        border: var(--border-width) solid var(--border-subtle);
+        /* A checkerboard shows transparency in logos and cut-outs. */
+        background: repeating-conic-gradient(var(--layer) 0 25%, var(--surface) 0 50%) 0 0 / 1rem 1rem;
+      }
+      & :global(figcaption) {
+        font-size: var(--type-label);
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+      }
     }
     .chat-log :global(.thinking) {
       display: flex;
@@ -608,10 +663,13 @@ const suggestions = [
       gap: var(--sp-02);
     }
     .attach-preview :global(.attach-chip) {
-      padding: 0 var(--sp-03);
-      border-radius: 1rem;
-      background: var(--tag-blue-bg);
-      color: var(--tag-blue-fg);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-02);
+      max-inline-size: 16rem;
+      padding-inline-end: var(--sp-03);
+      background: var(--layer);
+      border: var(--border-width) solid var(--border-subtle);
       font-size: var(--type-label);
       line-height: 1.5rem;
     }

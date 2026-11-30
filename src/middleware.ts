@@ -96,7 +96,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     if (!trustedOrigin(ctx.request.headers.get("origin"), ctx.url)) return done(plain("Cross-site requests are forbidden", 403));
     // Body size caps before anything parses the body: admin forms and the
     // assistant may carry images; everything else (sign-in) is tiny.
-    const uploads = path.startsWith("/admin/") || path.startsWith("/team/") || path === "/api/admin/assistant";
+    const uploads = path.startsWith("/admin/") || path.startsWith("/team/") || path === "/api/admin/assistant" || path.startsWith("/api/admin/files");
     const limit = uploads ? 26 * 1024 * 1024 : 64 * 1024;
     const length = ctx.request.headers.get("content-length");
     // A DELETE has no body (browsers send no Content-Length for it).
