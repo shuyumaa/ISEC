@@ -27,22 +27,20 @@ const events = getEvents();
   <div class="field">
     <label for="start">Start (event's local time)</label>
     <input id="start" name="start" type="datetime-local" required value={m?.start ?? ""} />
-    <span class="hint">Shown to visitors in their own time zone.</span>
   </div>
   <div class="field">
     <label for="teamA">Team A</label>
-    <select id="teamA" name="teamA" aria-describedby="tbd-hint">
+    <select id="teamA" name="teamA">
       <option value="">TBD (decide later)</option>
       {teams.map((t) => <option value={t.slug} selected={m?.teamA === t.slug}>{t.name}</option>)}
     </select>
   </div>
   <div class="field">
     <label for="teamB">Team B</label>
-    <select id="teamB" name="teamB" aria-describedby="tbd-hint">
+    <select id="teamB" name="teamB">
       <option value="">TBD (decide later)</option>
       {teams.map((t) => <option value={t.slug} selected={m?.teamB === t.slug}>{t.name}</option>)}
     </select>
-    <span id="tbd-hint" class="hint">Leave a side as TBD to publish the schedule first; set it before going live.</span>
   </div>
   <ChoiceGroup name="bestOf" legend="Format" value={String(m?.bestOf ?? 3)} options={[{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value: "5", label: "Bo5" }]} />
   <StarRating value={m?.stars ?? 0} />

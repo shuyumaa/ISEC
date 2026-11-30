@@ -66,11 +66,10 @@ const navKeys = [
       <div class="form-grid">
         <div class="field wide">
           <label for="featuredMatch">Pinned match</label>
-          <select id="featuredMatch" name="featuredMatch" aria-describedby="pin-hint">
+          <select id="featuredMatch" name="featuredMatch">
             <option value="">Automatic (most important live match)</option>
             {candidates.map((m) => <option value={m.id} selected={s.featuredMatch === m.id}>{team(m.teamA).name} vs {team(m.teamB).name} — {event(m.event).name}</option>)}
           </select>
-          <span id="pin-hint" class="hint">Shown at the top while it is live. When nothing is live, news leads the page.</span>
         </div>
         <div class="field"><label for="homeNewsCount">News items</label><input id="homeNewsCount" name="homeNewsCount" type="number" min="1" max="20" required value={s.homeNewsCount} /></div>
         <div class="field"><label for="homeUpcomingCount">Upcoming matches</label><input id="homeUpcomingCount" name="homeUpcomingCount" type="number" min="1" max="30" required value={s.homeUpcomingCount} /></div>
@@ -82,6 +81,12 @@ const navKeys = [
       <legend>Player rank</legend>
       <div class="form-grid">
         <div class="field"><label for="playerRankMinMaps">Minimum maps to be ranked</label><input id="playerRankMinMaps" name="playerRankMinMaps" type="number" min="0" max="50" required value={s.playerRankMinMaps} /></div>
+        <div class="field">
+          <label for="feedDelay">Server feed delay (default)</label>
+          <select id="feedDelay" name="feedDelay">
+            {[0, 30, 60, 90, 120, 180, 300, 600].map((d) => <option value={d} selected={(s.feedDelay ?? 0) === d}>{d === 0 ? "Real time" : d < 60 ? `${d} s` : `${d / 60} min`}</option>)}
+          </select>
+        </div>
       </div>
     </fieldset>
 
@@ -128,7 +133,6 @@ const navKeys = [
         <div class="field"><label for="rankingCount">Teams in the ranking box</label><input id="rankingCount" name="rankingCount" type="number" min="1" max="30" value={s.rails.rankingCount ?? 5} /></div>
         <div class="field"><label for="transfersCount">Moves in the transfers box</label><input id="transfersCount" name="transfersCount" type="number" min="1" max="20" value={s.rails.transfersCount ?? 5} /></div>
       </div>
-      <p class="hint">The award goes to the best rating over the 7 days up to the latest result (minimum 2 maps), calculated automatically.</p>
     </fieldset>
 
     <fieldset>
@@ -161,7 +165,7 @@ const navKeys = [
           {s.footerLogoDark && <label class="inline"><input type="checkbox" name="removeLogoDark" /> Use the built-in logo</label>}
         </div>
       </div>
-      <p id="logo-hint" class="hint">PNG, JPEG or WebP up to 5 MB, roughly 2.2 : 1 with a transparent background. The top-bar logo is a vector and follows the bar colour.</p>
+      <p id="logo-hint" class="hint">PNG, JPEG or WebP · ≤ 5 MB · ~2.2 : 1, transparent</p>
     </fieldset>
 
     <div class="actions"><button type="submit" class="btn">Save settings</button></div>
@@ -169,7 +173,13 @@ const navKeys = [
 
   <section class="admin-section" aria-labelledby="data-h">
     <h2 id="data-h">Transfer history</h2>
-    <p class="muted">{transferCount ? `${transferCount} recorded ${transferCount === 1 ? "move" : "moves"}. Clearing removes every move from the history, the home page and player pages. Players keep their current team and status; new moves are recorded from now on.` : "No moves recorded."}</p>
+    <p class="muted">{transferCount ? `${transferCount} ${transferCount === 1 ? "move" : "moves"}. Clearing can't be undone.` : "No moves recorded."}</p>
     {transferCount > 0 && <div class="actions"><ConfirmDelete id="clear-transfers" what="the whole transfer history" action="/admin/settings/" label="Clear transfer history" /></div>}
+  </section>
+  <section class="admin-section" aria-labelledby="backup-h">
+    <div class="section-head">
+      <h2 id="backup-h">Backup</h2>
+      <a class="btn ghost small" href="/api/admin/backup" download>Download backup (.zip)</a>
+    </div>
   </section>
 </Admin>

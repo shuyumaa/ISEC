@@ -23,7 +23,6 @@ const decided = all.filter((r) => r.status !== "pending").slice(0, 30);
   <section class="admin-section" aria-labelledby="pending-h">
     <div class="section-head">
       <h2 id="pending-h">Waiting for a decision</h2>
-      <span class="muted">Approving applies the move or sign-up straight away and records it in the transfer history.</span>
     </div>
     {pending.length ? <ol class="reqs">{pending.map((r) => <RequestRow request={r} as="admin" />)}</ol> : <p class="empty">No requests waiting. Teams send transfers and event sign-ups from their team panel.</p>}
   </section>

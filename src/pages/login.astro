@@ -50,7 +50,7 @@ if (Astro.request.method === "POST") {
 
 <Admin title="Sign in" error={error} bare panel={want}>
   <form class="form signin" method="post" aria-labelledby="signin-title"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
-    <p id="signin-title" class="muted">{gate ? "Sign in to manage ISEC." : "Sign in with your team account. Team accounts are created by ISEC."}</p>
+    <p id="signin-title" class="muted">{gate ? "ISEC admin" : "Team account"}</p>
     <div class="field">
       <label for="username">Username</label>
       <input id="username" name="username" type="text" value={username} autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" required enterkeyhint="next" />

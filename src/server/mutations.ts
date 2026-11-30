@@ -946,6 +946,7 @@ export function saveSettings(form: FormData, logos: { light?: Upload; dark?: Upl
     footerLogoDark: pickUpload(current.footerLogoDark, logos.dark),
     elo: current.elo,
     comingSoon: current.comingSoon,
+    feedDelay: ((d) => (d !== undefined && [0, 30, 60, 90, 120, 180, 300, 600].includes(d) ? d : current.feedDelay))(int(form, "feedDelay", { min: 0, max: 600, label: "Default server delay" })),
   };
   transaction((tx) => tx.put("settings", "site", settings), actor(), "edit settings");
 }

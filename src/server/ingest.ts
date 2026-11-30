@@ -13,7 +13,7 @@ import type {
   Side,
   Team,
 } from "../data/types";
-import { snapshot, transaction } from "./db";
+import { db, snapshot, transaction } from "./db";
 import { applyMapScore, normaliseMatch } from "./mutations";
 
 /*
@@ -400,7 +400,97 @@ function handleGsi(ctx: Ctx, body: Gsi) {
 
 export type IngestResult = { ok: true; changed: boolean } | { ok: false; status: number; error: string };
 
+/*
+ * Broadcast delay (like HLTV's): the game server keeps sending in real time;
+ * payloads wait in feed_queue and are applied once they are `delay` seconds
+ * old, in arrival order, so the public site (and its live updates) runs that
+ * far behind the server. A paused feed keeps collecting; resuming catches up
+ * in order, so scores and stats stay consistent. Nothing changes on the
+ * game server.
+ */
+export const DELAYS = [0, 30, 60, 90, 120, 180, 300, 600] as const;
+const QUEUE_MAX_ROWS = 20_000;
+const QUEUE_MAX_BYTES = 64 * 1024 * 1024;
+const lastReceived = new Map<string, number>();
+
+const q = {
+  add: db.prepare("INSERT INTO feed_queue (key, source, payload, received) VALUES (?, ?, ?, ?)"),
+  stats: db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(payload)), 0) AS bytes, MIN(received) AS oldest FROM feed_queue WHERE key = ?"),
+  keys: db.prepare("SELECT DISTINCT key FROM feed_queue"),
+  due: db.prepare("SELECT seq, source, payload FROM feed_queue WHERE key = ? AND received <= ? ORDER BY seq LIMIT 200"),
+  del: db.prepare("DELETE FROM feed_queue WHERE seq = ?"),
+  clear: db.prepare("DELETE FROM feed_queue WHERE key = ?"),
+};
+const queued = (key: string) => q.stats.get(key) as { n: number; bytes: number; oldest: number | null };
+
 export function ingest(key: string, source: "cs2-log" | "gsi", payload: string): IngestResult {
+  const s = snapshot();
+  const feed = s.feeds.find((f) => f.key === key);
+  if (!feed) return { ok: false, status: 404, error: "Unknown feed key" };
+  const original = s.matches.find((m) => m.id === feed.match);
+  if (!original) return { ok: false, status: 410, error: "Match no longer exists" };
+  if (original.status === "completed") return { ok: true, changed: false };
+  if (source === "gsi") {
+    try {
+      JSON.parse(payload);
+    } catch {
+      return { ok: false, status: 400, error: "Invalid JSON" };
+    }
+  }
+  lastReceived.set(key, Date.now());
+  const pending = queued(key);
+  // Real time and nothing waiting: apply straight away (the old behaviour).
+  if (!(feed.delay ?? 0) && !feed.paused && pending.n === 0) return apply(key, source, payload);
+  if (pending.n >= QUEUE_MAX_ROWS || pending.bytes + payload.length > QUEUE_MAX_BYTES) return { ok: false, status: 503, error: "Delay buffer full" };
+  q.add.run(key, source, payload, Date.now());
+  return { ok: true, changed: false };
+}
+
+/** Apply payloads whose delay has passed (runs every second). */
+function pump() {
+  const feeds = snapshot().feeds;
+  for (const { key } of q.keys.all() as { key: string }[]) {
+    const feed = feeds.find((f) => f.key === key);
+    if (!feed) {
+      q.clear.run(key);
+      continue;
+    }
+    if (feed.paused) continue;
+    const rows = q.due.all(key, Date.now() - (feed.delay ?? 0) * 1000) as { seq: number; source: "cs2-log" | "gsi"; payload: string }[];
+    for (const r of rows) {
+      try {
+        apply(key, r.source, r.payload);
+      } catch (e) {
+        console.error("[isec] delayed feed update failed", e);
+      }
+      q.del.run(r.seq);
+    }
+  }
+}
+const g = globalThis as typeof globalThis & { __isecFeedPump?: ReturnType<typeof setInterval> };
+g.__isecFeedPump ??= setInterval(pump, 1000);
+g.__isecFeedPump.unref?.();
+
+/** What the admin sees about a feed's delay buffer. */
+export function feedBuffer(key: string) {
+  const s = queued(key);
+  return { count: s.n, oldestSeconds: s.oldest ? Math.round((Date.now() - s.oldest) / 1000) : 0, lastReceivedAt: lastReceived.get(key) };
+}
+
+export function setFeedSync(matchId: string, delay: number, paused: boolean) {
+  const feed = feedFor(matchId);
+  if (!feed) throw new Error("No server connected to this match.");
+  const d = Math.max(0, Math.min(600, Math.round(delay)));
+  transaction((tx) => tx.put("feed", feed.key, { ...feed, delay: d, paused }), "admin", paused ? "pause server sync" : `server delay ${d}s`);
+}
+
+/** Drop data waiting in the delay buffer (e.g. after a test). */
+export const clearFeedBuffer = (matchId: string) => {
+  const feed = feedFor(matchId);
+  if (feed) q.clear.run(feed.key);
+};
+
+function apply(key: string, source: "cs2-log" | "gsi", payload: string): IngestResult {
   const s = snapshot();
   const feed = s.feeds.find((f) => f.key === key);
   if (!feed) return { ok: false, status: 404, error: "Unknown feed key" };
@@ -446,10 +536,15 @@ export function ingest(key: string, source: "cs2-log" | "gsi", payload: string):
 }
 
 export function createFeed(matchId: string): Feed {
-  const feed: Feed = { key: newFeedKey(), match: matchId, createdAt: new Date().toISOString() };
+  const prev = feedFor(matchId);
+  // A new key keeps the match's delay settings; a first connection uses the site default.
+  const feed: Feed = { key: newFeedKey(), match: matchId, createdAt: new Date().toISOString(), delay: prev?.delay ?? snapshot().settings.feedDelay ?? 0, paused: prev?.paused };
   transaction((tx) => {
     // One feed per match: replace any previous key.
-    for (const f of snapshot().feeds.filter((x) => x.match === matchId)) tx.remove("feed", f.key);
+    for (const f of snapshot().feeds.filter((x) => x.match === matchId)) {
+      tx.remove("feed", f.key);
+      q.clear.run(f.key);
+    }
     tx.put("feed", feed.key, feed);
   }, "admin", "connect server feed");
   return feed;
@@ -457,7 +552,10 @@ export function createFeed(matchId: string): Feed {
 
 export function revokeFeed(matchId: string) {
   transaction((tx) => {
-    for (const f of snapshot().feeds.filter((x) => x.match === matchId)) tx.remove("feed", f.key);
+    for (const f of snapshot().feeds.filter((x) => x.match === matchId)) {
+      tx.remove("feed", f.key);
+      q.clear.run(f.key);
+    }
   }, "admin", "disconnect server feed");
 }
 

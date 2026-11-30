@@ -49,21 +49,19 @@ const presetTeam = Astro.url.searchParams.get("team") ?? "";
         <ChoiceGroup wide name="role" legend="Type" value="team" options={[{ value: "team", label: "Team account" }, { value: "admin", label: "Admin account" }]} hint="A team account manages one team; an admin account can change everything." />
         <div class="field">
           <label for="team">Team</label>
-          <select id="team" name="team" aria-describedby="team-hint">
+          <select id="team" name="team">
             <option value="">Choose a team…</option>
             {teams.map((t) => <option value={t.slug} selected={presetTeam === t.slug}>{t.name}</option>)}
           </select>
-          <span id="team-hint" class="hint">Only for team accounts.</span>
         </div>
         <div class="field">
           <label for="username">Username</label>
-          <input id="username" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="user-hint" />
-          <span id="user-hint" class="hint">Letters, numbers, dots, dashes, underscores.</span>
+          <input id="username" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
         </div>
         <div class="field">
           <label for="new-password">Password</label>
           <input id="new-password" name="new-password" type="password" required minlength={MIN_PASSWORD} maxlength="200" autocomplete="new-password" aria-describedby="pw-hint" />
-          <span id="pw-hint" class="hint">At least {MIN_PASSWORD} characters. Share it privately.</span>
+          <span id="pw-hint" class="hint">≥ {MIN_PASSWORD} characters</span>
         </div>
       </div>
       <div class="actions"><button type="submit" class="btn">Create account</button></div>
@@ -73,7 +71,6 @@ const presetTeam = Astro.url.searchParams.get("team") ?? "";
   <section class="admin-section">
     <div class="section-head">
       <h2 id="list-h">{accounts.length + 1} accounts</h2>
-      <span class="muted">Team accounts sign in at /login and can only change their own team. Admin accounts sign in only at /admin.</span>
     </div>
     <div class="table-wrap" role="region" aria-labelledby="list-h" tabindex="0">
       <table class="data-table">

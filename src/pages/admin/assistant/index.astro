@@ -23,14 +23,14 @@ const suggestions = [
     !ready ? (
       <section class="admin-section" aria-labelledby="setup-h">
         <h2 id="setup-h">Connect an AI provider</h2>
-        <p class="muted">The assistant uses your own AI account: Vercel AI Gateway, OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible server. Paste an API key once; it's stored encrypted.</p>
+        
         <div class="actions"><a class="btn" href="/admin/assistant/settings/">Set up a provider</a></div>
       </section>
     ) : (
       <div class="assistant" data-assistant>
       <nav class="history" aria-label="Saved chats">
         <button type="button" class="btn small new-chat">New chat</button>
-        <p class="history-empty" hidden={chats.length > 0}>Your chats are saved here.</p>
+        <p class="history-empty" hidden={chats.length > 0}>No chats yet.</p>
         <ol class="history-list">
           {chats.map((c) => (
             <li class="history-item" data-id={c.id}>
@@ -49,7 +49,6 @@ const suggestions = [
         <div class="chat-scroll" tabindex="0" aria-label="Messages">
           <div class="chat-empty">
             <h2>What should we do?</h2>
-            <p class="muted">Ask in plain words. The assistant looks things up itself and shows a card for every change; nothing is saved until you approve it.</p>
             <ul class="suggest">
               {suggestions.map((s) => <li><button type="button" class="chip" data-suggest={s}>{s}</button></li>)}
             </ul>

@@ -670,3 +670,88 @@
     }
   }
 }
+
+@layer components {
+  /* ⌘K jump palette: a native modal near the top, one input and a result list. */
+  .jump-open kbd,
+  .jump-box kbd {
+    padding: 0 var(--sp-02);
+    border: var(--border-width) solid currentColor;
+    font-family: var(--font-mono);
+    font-size: var(--type-label);
+    line-height: 1.25rem;
+    opacity: 0.75;
+  }
+  dialog.jump {
+    box-sizing: border-box;
+    inline-size: min(40rem, calc(100vw - 2rem));
+    max-block-size: min(32rem, 80dvh);
+    margin-block-start: 12dvh;
+    padding: 0;
+    border: var(--border-width) solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+  }
+  dialog.jump[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  dialog.jump:modal {
+    overscroll-behavior: contain;
+  }
+  dialog.jump::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .jump-box {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-03);
+    padding: 0 var(--sp-04);
+    border-block-end: var(--border-width) solid var(--border-subtle);
+    & input {
+      flex: 1;
+      block-size: 3rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      outline: none;
+      font-size: var(--type-body);
+    }
+  }
+  #jump-list {
+    margin: 0;
+    padding: var(--sp-02) 0;
+    list-style: none;
+    overflow-y: auto;
+    & li[role="option"] {
+      display: flex;
+      align-items: baseline;
+      gap: var(--sp-03);
+      padding: var(--sp-02) var(--sp-04);
+      cursor: pointer;
+      &[aria-selected="true"] {
+        background: var(--layer-selected);
+        box-shadow: inset 2px 0 0 var(--button-primary);
+      }
+    }
+    & .jump-label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    & .jump-sub {
+      min-inline-size: 0;
+      overflow: hidden;
+      color: var(--text-secondary);
+      font-size: var(--type-label);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    & .jump-none {
+      padding: var(--sp-03) var(--sp-04);
+      color: var(--text-secondary);
+    }
+  }
+}

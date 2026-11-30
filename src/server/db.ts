@@ -41,6 +41,15 @@ function open(): DB {
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
       PRIMARY KEY (kind, id)
     );
+    -- Live game-server payloads waiting for their broadcast delay (server/ingest.ts).
+    CREATE TABLE IF NOT EXISTS feed_queue (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      key TEXT NOT NULL,
+      source TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      received INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS feed_queue_key ON feed_queue (key, seq);
     CREATE TABLE IF NOT EXISTS audit (
       seq INTEGER PRIMARY KEY AUTOINCREMENT,
       at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),

@@ -1,7 +1,7 @@
 ---
 import Admin from "../../layouts/Admin.astro";
 import TeamMark from "../../components/TeamMark.astro";
-import { eloSettings, expected, getRanking, getRankingUpdated, getTeams, playerEloTable, player, team } from "../../data";
+import { eloSettings, getRanking, getRankingUpdated, getTeams, playerEloTable, player, team } from "../../data";
 import { handlePost } from "../../server/handle";
 import { saveRankingAdjustments, saveRankingMath } from "../../server/mutations";
 
@@ -20,35 +20,18 @@ const rows = getRanking();
 const rankedSlugs = new Set(rows.map((r) => r.team));
 const unranked = getTeams().filter((t) => !rankedSlugs.has(t.slug));
 const topPlayers = playerEloTable().slice(0, 10);
-
-// Worked example with the current constants: a 1000 team beats a 1100 team 2–0 in a Bo3 Open event.
-const exK = cfg.k * cfg.tier.Open * cfg.format.bo3 * (1 + cfg.marginStep);
-const exGain = Math.round(exK * (1 - expected(1000, 1100)));
-const exFav = Math.round(cfg.k * cfg.tier.Open * cfg.format.bo3 * (1 - expected(1100, 1000)));
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
+
 ---
 
 <Admin title="Ranking" error={result?.error}>
   <a slot="actions" class="btn ghost" href="/ranking/" target="_blank" rel="noopener">View public ranking</a>
 
-  <section class="admin-section" aria-labelledby="how-h">
-    <h2 id="how-h">How points work</h2>
-    <ol class="how">
-      <li>Every team starts on <strong>{cfg.start}</strong>. Each completed series moves points from the loser to the winner.</li>
-      <li>How many points move depends on the surprise: beating a stronger team pays more, beating a weaker one pays less.</li>
-      <li>Bigger events, longer series and wider wins (2–0 instead of 2–1) move more points.</li>
-      <li>Players get their own rating per map: the map result against the other lineup, plus a bonus or penalty for their HLTV rating.</li>
-    </ol>
-    <p class="example">
-      Example with the numbers below: a {cfg.start} team beats a team 100 points higher 2–0 in a Bo3 at an Open event and gains <strong>{sign(exGain)}</strong>. If the stronger team had won 2–1 it would gain only <strong>{sign(exFav)}</strong>.
-    </p>
-    <p class="muted">Ratings update by themselves when a result is saved. As of the last result: {getRankingUpdated() || "no results yet"}.</p>
-  </section>
 
   <section class="admin-section">
     <div class="section-head">
       <h2 id="table-h">Team ranking</h2>
-      <span class="muted">Points = Elo + adjustment. Movement is over the last 7 days.</span>
+      <span class="muted">Updated {getRankingUpdated() || "—"}</span>
     </div>
     <form method="post" class="form full" data-enhance><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
       <input type="hidden" name="intent" value="adjust" />
@@ -94,8 +77,8 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
         </table>
       </div>
       {unranked.map((t) => <input type="hidden" name={`adjust_${t.slug}`} value="0" />)}
-      {unranked.length > 0 && <p class="muted">Not ranked yet (fewer than {cfg.minMatches} completed series): {unranked.map((t) => t.name).join(", ")}.</p>}
-      <div class="actions"><button type="submit" class="btn">Save adjustments</button><span class="muted">Use for penalties or bonuses, e.g. −50 for a forfeit.</span></div>
+      {unranked.length > 0 && <p class="muted">Unranked (&lt; {cfg.minMatches} series): {unranked.map((t) => t.name).join(", ")}</p>}
+      <div class="actions"><button type="submit" class="btn">Save adjustments</button></div>
     </form>
   </section>
 
@@ -134,7 +117,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
         <div class="field"><label for="marginStep">Margin bonus per extra map</label><input id="marginStep" name="marginStep" type="number" required min="0" max="5" step="0.05" value={cfg.marginStep} /></div>
         <div class="field"><label for="minMatches">Series needed to be ranked</label><input id="minMatches" name="minMatches" type="number" required min="0" max="50" value={cfg.minMatches} /></div>
         <div class="field"><label for="playerK">Player K (map result)</label><input id="playerK" name="playerK" type="number" required min="0" max="200" value={cfg.playerK} /></div>
-        <div class="field"><label for="perf">Player form weight</label><input id="perf" name="perf" type="number" required min="0" max="200" value={cfg.perf} aria-describedby="perf-hint" /><span id="perf-hint" class="hint">Points per 1.00 of rating away from 1.00 (capped at half).</span></div>
+        <div class="field"><label for="perf">Player form weight</label><input id="perf" name="perf" type="number" required min="0" max="200" value={cfg.perf} /></div>
       </div>
       <fieldset>
         <legend>Event tier weight</legend>
@@ -152,25 +135,13 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
           ))}
         </div>
       </fieldset>
-      <div class="actions"><button type="submit" class="btn">Save and recalculate</button><span class="muted">Every team and player rating is recalculated from all results.</span></div>
+      <div class="actions"><button type="submit" class="btn">Save and recalculate</button></div>
     </form>
   </details>
 </Admin>
 
 <style>
   @layer components {
-    .how {
-      display: grid;
-      gap: var(--sp-02);
-      margin: 0;
-      padding-inline-start: var(--sp-06);
-      max-inline-size: 70ch;
-    }
-    .example {
-      max-inline-size: 70ch;
-      padding: var(--sp-04);
-      background: var(--layer);
-    }
     .form.full {
       max-inline-size: none;
     }

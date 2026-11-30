@@ -241,6 +241,10 @@ export interface Feed {
   lastSeenAt?: string;
   /** Live parser state so a restart resumes mid-map. */
   state?: FeedState;
+  /** Broadcast delay in seconds: server data reaches the site this long after it happens (0 = real time). */
+  delay?: number;
+  /** Sync paused: server data is kept but not shown until resumed. */
+  paused?: boolean;
 }
 
 export interface FeedState {
@@ -282,6 +286,8 @@ export interface Season {
 export interface Settings {
   /** Pre-launch: visitors only see the coming-soon page; admins see the full site. */
   comingSoon?: boolean;
+  /** Default broadcast delay (seconds) for newly connected game servers. */
+  feedDelay?: number;
   rankingName: string;
   seasonPageName: string;
   announcement?: { text: string; href?: string };

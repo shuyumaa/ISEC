@@ -9,6 +9,7 @@ import { revokeFeed } from "../ingest";
 import { EVENT_STATUSES, MAP_POOL, MATCH_STATUSES, NAV_KEYS, PLAYER_STATUSES, ROLES, TIERS, createMatch, deleteEvent, deleteMatches, deletePlayer, deleteTeam, generateBracket, patchSettings, saveEvent, savePlayer, saveTeam, setPlayerStatus, updateMatch } from "../mutations";
 import { removeUpload } from "../uploads";
 import { MORE_WRITE_TOOLS, moreTools } from "./tools-more";
+import { OPS_WRITE_TOOLS, opsTools } from "./tools-ops";
 
 /*
  * What the admin assistant can do. Read tools run straight away; every tool
@@ -111,7 +112,7 @@ function applyEvent(f: FormData, c: Partial<Record<keyof typeof eventFields, unk
   return f;
 }
 
-const playerFields = {
+export const playerFields = {
   nickname: z.string().min(1).max(32).optional(),
   firstName: z.string().max(40).optional(),
   lastName: z.string().max(40).optional(),
@@ -125,7 +126,7 @@ const playerFields = {
   steamId: z.string().max(32).optional(),
 };
 
-function applyPlayer(f: FormData, c: Record<string, unknown>) {
+export function applyPlayer(f: FormData, c: Record<string, unknown>) {
   for (const [k, v] of Object.entries(c)) {
     if (v === undefined) continue;
     f.set(k, v === null ? "" : String(v));
@@ -556,7 +557,8 @@ export function adminTools(actorName: string) {
         }),
     }),
     ...moreTools(actorName),
+    ...opsTools(actorName),
   };
 }
 
-export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "updateTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings", ...MORE_WRITE_TOOLS] as const;
+export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "updateTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings", ...MORE_WRITE_TOOLS, ...OPS_WRITE_TOOLS] as const;
