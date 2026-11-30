@@ -67,7 +67,7 @@ const suggestions = [
 
         <form class="composer">
           <label for="prompt" class="visually-hidden">Message the assistant</label>
-          <textarea id="prompt" rows="2" maxlength="8000" placeholder="e.g. Move frost from Northwind to Monolith, starting today. Enter sends, Shift+Enter adds a line."></textarea>
+          <textarea id="prompt" rows="2" maxlength="8000" placeholder="e.g. Move frost from Northwind to Monolith, starting today. Enter sends, Shift+Enter adds a line. Paste or drop files to attach them."></textarea>
           <div class="composer-bar">
             <label class="btn ghost small attach" for="attach"><Icon name="attach" size={16} /> Attach</label>
             <input id="attach" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.xlsx,.csv,.tsv,.docx,.pptx,.pdf,.txt,.md,.json" multiple class="visually-hidden" aria-describedby="attach-hint" />
@@ -662,12 +662,32 @@ const suggestions = [
       flex-wrap: wrap;
       gap: var(--sp-02);
     }
+    .attach-preview :global(.chip-remove) {
+      flex: none;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: var(--type-body);
+      line-height: 1;
+      cursor: pointer;
+      &:hover {
+        background: var(--layer-hover);
+        color: var(--text-primary);
+      }
+    }
+    .composer:global(.dropping) {
+      outline: 2px dashed var(--button-primary);
+      outline-offset: 2px;
+    }
     .attach-preview :global(.attach-chip) {
       display: inline-flex;
       align-items: center;
       gap: var(--sp-02);
       max-inline-size: 16rem;
-      padding-inline-end: var(--sp-03);
       background: var(--layer);
       border: var(--border-width) solid var(--border-subtle);
       font-size: var(--type-label);

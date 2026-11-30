@@ -140,7 +140,10 @@
 }
 
 @layer utilities {
-  .visually-hidden:not(:focus, :active) {
+  /* Always hidden from sight, still read out and focusable. (Skip links use
+     .skip-link, which shows on focus; a hidden file input or checkbox must
+     never pop into view when pressed, or the page jumps under the pointer.) */
+  .visually-hidden {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
