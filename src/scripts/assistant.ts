@@ -82,6 +82,7 @@ const TOOL_LABELS: Record<string, [string, string]> = {
   updateMatchDetails: ["Edit match", ""],
   setVeto: ["Set veto", ""],
   saveSeason: ["Save season", ""],
+  setServerDelay: ["Server delay", ""],
 };
 /** Write tools whose approval card is styled as destructive. */
 const DANGER = new Set(["deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "deleteNews", "removePicture", "deleteTransfer"]);

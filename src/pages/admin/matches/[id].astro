@@ -8,7 +8,7 @@ import MatchMetaFields from "../../../components/admin/MatchMetaFields.astro";
 import { event, findMatch, matchRoster, team, teamAt } from "../../../data";
 import { handlePost } from "../../../server/handle";
 import { MAP_POOL, deleteMatch, updateMatch } from "../../../server/mutations";
-import { createFeed, feedFor, revokeFeed } from "../../../server/ingest";
+import { DELAYS, clearFeedBuffer, createFeed, feedBuffer, feedFor, revokeFeed, setFeedSync } from "../../../server/ingest";
 import LocalTime from "../../../components/LocalTime.astro";
 import { aiReady } from "../../../server/ai/config";
 import { discardDraft, getDraft, readScoreboard } from "../../../server/ai/ocr";
@@ -47,6 +47,16 @@ const result = await handlePost(Astro.request, async (form, intent) => {
     createFeed(id);
     return { message: "Server feed key created" };
   }
+  if (intent === "feed-sync") {
+    const delay = Number(form.get("delay"));
+    if (!DELAYS.includes(delay as (typeof DELAYS)[number])) throw new FormError("Choose a delay.");
+    setFeedSync(id, delay, form.get("paused") === "on");
+    return { message: form.get("paused") === "on" ? "Sync paused" : delay ? `Delay ${delay < 60 ? `${delay} s` : `${delay / 60} min`}` : "Real time" };
+  }
+  if (intent === "feed-clear") {
+    clearFeedBuffer(id);
+    return { message: "Buffer cleared" };
+  }
   if (intent === "feed-revoke") {
     revokeFeed(id);
     return { message: "Server feed disconnected" };
@@ -71,6 +81,8 @@ const ai = aiReady();
 const draft = getDraft(Astro.url.searchParams.get("draft"), m.id);
 const draftMap = draft ? m.maps[draft.mapIndex] : undefined;
 const feed = feedFor(m.id);
+const buffer = feed ? feedBuffer(feed.key) : undefined;
+const delayLabel = (d: number) => (d === 0 ? "Real time" : d < 60 ? `${d} s` : `${d / 60} min`);
 const origin = Astro.url.origin;
 const cs2Commands = feed
   ? [
@@ -387,7 +399,32 @@ const gsiConfig = feed
           Unmatched on server: {m.feed.unmatched.join(", ")}
         </p>
       ) : null}
+      {
+        feed && buffer && (buffer.count > 0 || feed.paused || (feed.delay ?? 0) > 0) && (
+          <p class="feed-buffer">
+            <span class:list={["badge", feed.paused ? "live" : "blue"]}>{feed.paused ? "Paused" : `Delay ${delayLabel(feed.delay ?? 0)}`}</span>
+            <span class="mono">{buffer.count}</span> buffered{buffer.count ? <> · oldest <span class="mono">{buffer.oldestSeconds}s</span></> : null}
+            {buffer.lastReceivedAt ? <> · server sent <LocalTime instant={new Date(buffer.lastReceivedAt).toISOString()} zone="UTC" format="time" /></> : null}
+          </p>
+        )
+      }
     </LiveRegion>
+    {
+      feed && (
+        <form method="post" action={action} class="feed-sync" aria-label="Broadcast delay"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+          <input type="hidden" name="intent" value="feed-sync" />
+          <div class="field">
+            <label for="feed-delay">Public delay</label>
+            <select id="feed-delay" name="delay">
+              {DELAYS.map((d) => <option value={d} selected={(feed.delay ?? 0) === d}>{delayLabel(d)}</option>)}
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" name="paused" checked={feed.paused} /> Pause sync</label>
+          <button type="submit" class="btn small">Apply</button>
+          {buffer && buffer.count > 0 && <button type="submit" class="btn ghost small" name="intent" value="feed-clear" formnovalidate>Clear buffer</button>}
+        </form>
+      )
+    }
     {
       feed && (
         <div class="feed-config">
@@ -439,6 +476,29 @@ const gsiConfig = feed
 </Admin>
 
 <style>
+  .feed-buffer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-02) var(--sp-03);
+    margin: 0;
+    font-size: var(--type-body-sm);
+  }
+  .feed-sync {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--sp-03) var(--sp-04);
+    & .field {
+      min-inline-size: 10rem;
+    }
+    & .check {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-02);
+      min-block-size: 2rem;
+    }
+  }
   .match-sub {
     margin-block-start: calc(var(--sp-05) * -1);
   }

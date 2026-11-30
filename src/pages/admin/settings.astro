@@ -81,6 +81,12 @@ const navKeys = [
       <legend>Player rank</legend>
       <div class="form-grid">
         <div class="field"><label for="playerRankMinMaps">Minimum maps to be ranked</label><input id="playerRankMinMaps" name="playerRankMinMaps" type="number" min="0" max="50" required value={s.playerRankMinMaps} /></div>
+        <div class="field">
+          <label for="feedDelay">Server feed delay (default)</label>
+          <select id="feedDelay" name="feedDelay">
+            {[0, 30, 60, 90, 120, 180, 300, 600].map((d) => <option value={d} selected={(s.feedDelay ?? 0) === d}>{d === 0 ? "Real time" : d < 60 ? `${d} s` : `${d / 60} min`}</option>)}
+          </select>
+        </div>
       </div>
     </fieldset>
 

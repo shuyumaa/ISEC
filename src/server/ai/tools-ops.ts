@@ -5,6 +5,7 @@ import { runAs } from "../actor";
 import { auditLog } from "../db";
 import { FormError } from "../forms";
 import { MAP_POOL, ROLES, saveSeason, savePlayer, saveTeam, updateMatch } from "../mutations";
+import { DELAYS, feedFor, setFeedSync } from "../ingest";
 import { applyPlayer, playerFields } from "./tools";
 
 /*
@@ -166,6 +167,18 @@ export function opsTools(actorName: string) {
         }),
     }),
 
+    setServerDelay: tool({
+      description: "Broadcast delay for a match's game-server feed: the site shows server data this many seconds late (0 = real time). paused true stops showing new server data until resumed (then it catches up).",
+      inputSchema: z.object({ matchId: z.string().min(1).max(20), delay: z.union(DELAYS.map((d) => z.literal(d)) as [z.ZodLiteral<0>, z.ZodLiteral<30>, ...z.ZodLiteral<number>[]]).optional(), paused: z.boolean().optional() }),
+      execute: ({ matchId, delay, paused }) =>
+        as(() => {
+          const feed = feedFor(matchId);
+          if (!feed) throw new FormError("No game server is connected to that match.");
+          setFeedSync(matchId, delay ?? feed.delay ?? 0, paused ?? feed.paused ?? false);
+          return { delay: delay ?? feed.delay ?? 0, paused: paused ?? feed.paused ?? false };
+        }),
+    }),
+
     /* ------------------------------- Seasons ------------------------------ */
     saveSeason: tool({
       description: "Create or edit a season and its awards: top players in order (up to 10, with optional notes) and team of the season. Give slug to edit.",
@@ -202,4 +215,4 @@ export function opsTools(actorName: string) {
   };
 }
 
-export const OPS_WRITE_TOOLS = ["createTeams", "createPlayers", "updateMatchDetails", "setVeto", "saveSeason"] as const;
+export const OPS_WRITE_TOOLS = ["createTeams", "createPlayers", "updateMatchDetails", "setVeto", "saveSeason", "setServerDelay"] as const;
