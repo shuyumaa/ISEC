@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { createAgentUIStreamResponse, type InferAgentUIMessage, type UIMessage } from "ai";
 import { adminAgent } from "../../../server/ai/agent";
+import { prepareMessages } from "../../../server/ai/attach";
 import { isChatId, saveChat } from "../../../server/ai/chats";
 import { FormError } from "../../../server/forms";
 
@@ -44,15 +45,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
       console.error("[isec] couldn't save chat", e);
     }
   };
-  persist(messages);
+  // Store new attachments; the model gets documents as text and images as images.
+  const { forStore, forModel } = await prepareMessages(messages, user.username);
+  persist(forStore);
   return createAgentUIStreamResponse({
     agent,
-    uiMessages: messages,
+    uiMessages: forModel,
     abortSignal: request.signal,
-    originalMessages: messages as AgentMessage[],
+    originalMessages: forStore as AgentMessage[],
     // Runs when the answer ends, also when it was stopped half-way.
     onEnd: ({ messages: all }) => persist(all),
+    // Also formats failed tool calls, which the model reads and can recover from.
     onError: (e) => {
+      // The assistant's own checks ("No team …", "That port isn't allowed.") are meant to be read.
+      if (e instanceof FormError) return e.message;
       console.error("[isec] assistant error", e);
       // Provider errors are shown to the admin (no secrets in them); anything else stays generic.
       const m = e instanceof Error ? e.message : "";

@@ -563,6 +563,23 @@ export function saveTeam(slug: string | undefined, form: FormData, logo?: Upload
   return t;
 }
 
+/**
+ * Swap one picture on a record (player photo, team logo, event logo or
+ * trophy photo) without touching anything else. Returns the replaced file so
+ * the caller can delete it.
+ */
+export function setPicture(target: "player" | "team" | "event", slug: string, field: "photo" | "logo" | "trophyImage", file: string | undefined): string | undefined {
+  const s = snapshot();
+  const list = target === "player" ? s.players : target === "team" ? s.teams : s.events;
+  const rec = (list as { slug: string }[]).find((x) => x.slug === slug) as Record<string, unknown> | undefined;
+  if (!rec) throw new FormError(`No ${target} "${slug}".`);
+  const allowed = { player: ["photo"], team: ["logo"], event: ["logo", "trophyImage"] }[target];
+  if (!allowed.includes(field)) throw new FormError(`A ${target} has no ${field}.`);
+  const old = rec[field] as string | undefined;
+  transaction((tx) => tx.put(target, slug, { ...rec, [field]: file } as never), actor(), `${file ? "set" : "remove"} ${target} ${field === "trophyImage" ? "trophy photo" : field}`);
+  return old;
+}
+
 /** Deleting a team keeps its players (as free agents) and their history. */
 export function deleteTeam(slug: string) {
   const s = snapshot();
@@ -950,6 +967,12 @@ export interface SettingsPatch {
   leftRail?: boolean;
   rightRail?: boolean;
   comingSoon?: boolean;
+  /** Wording: menu labels, side-column box titles, page intros. */
+  text?: {
+    menu?: Partial<Record<(typeof NAV_KEYS)[number], string>>;
+    boxTitles?: Partial<Record<"award" | "awardName" | "ranking" | "activity" | "events" | "transfers", string>>;
+    intros?: Partial<Record<"matches" | "ranking" | "playerRank" | "season", string>>;
+  };
 }
 
 /** Change a few site settings, leaving everything else as it is. */
@@ -988,6 +1011,23 @@ export function patchSettings(p: SettingsPatch): Settings {
   if (p.leftRail !== undefined) next.rails.left = p.leftRail;
   if (p.rightRail !== undefined) next.rails.right = p.rightRail;
   if (p.comingSoon !== undefined) next.comingSoon = p.comingSoon;
+  for (const [k, v] of Object.entries(p.text?.menu ?? {})) if (NAV_KEYS.includes(k as never) && v !== undefined) next.nav[k as (typeof NAV_KEYS)[number]] = str(v, "Menu label", 30);
+  const box = p.text?.boxTitles ?? {};
+  const rails = next.rails;
+  if (box.award !== undefined) rails.awardTitle = str(box.award, "Award heading", 40);
+  if (box.awardName !== undefined) rails.awardSubtitle = str(box.awardName, "Award name", 40);
+  if (box.ranking !== undefined) rails.rankingTitle = str(box.ranking, "Ranking heading", 40);
+  if (box.activity !== undefined) rails.activityTitle = str(box.activity, "Activity heading", 40);
+  if (box.events !== undefined) rails.eventsTitle = str(box.events, "Events heading", 40);
+  if (box.transfers !== undefined) rails.transfersTitle = str(box.transfers, "Transfers heading", 40);
+  const intros = p.text?.intros ?? {};
+  for (const [k, max] of [["matches", 200], ["ranking", 300], ["playerRank", 300], ["season", 300]] as const) {
+    const v = intros[k];
+    if (v !== undefined) {
+      if (v.length > max) throw new FormError(`The ${k} intro is longer than ${max} characters.`);
+      next.intros[k] = v.trim();
+    }
+  }
   transaction((tx) => tx.put("settings", "site", next), actor(), "edit settings");
   return next;
 }

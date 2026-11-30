@@ -8,6 +8,7 @@ import { accountsForTeam, setAccountDisabled } from "../auth";
 import { revokeFeed } from "../ingest";
 import { EVENT_STATUSES, MAP_POOL, MATCH_STATUSES, NAV_KEYS, PLAYER_STATUSES, ROLES, TIERS, createMatch, deleteEvent, deleteMatches, deletePlayer, deleteTeam, generateBracket, patchSettings, saveEvent, savePlayer, saveTeam, setPlayerStatus, updateMatch } from "../mutations";
 import { removeUpload } from "../uploads";
+import { MORE_WRITE_TOOLS, moreTools } from "./tools-more";
 
 /*
  * What the admin assistant can do. Read tools run straight away; every tool
@@ -554,7 +555,8 @@ export function adminTools(actorName: string) {
           return { status: updateMatch(match(matchId).id, "status", f).status };
         }),
     }),
+    ...moreTools(actorName),
   };
 }
 
-export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "updateTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings"] as const;
+export const WRITE_TOOLS = ["createEvent", "updateEvent", "createTeam", "updateTeam", "createPlayer", "updatePlayer", "setPlayerStatus", "scheduleMatch", "scheduleMatches", "createBracket", "setMapResult", "recordMapStats", "setMatchStatus", "deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "updateSettings", ...MORE_WRITE_TOOLS] as const;

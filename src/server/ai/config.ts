@@ -95,6 +95,26 @@ function apiKey(c: AiConfig) {
   return k;
 }
 
+/**
+ * The provider's own web search, when it has one and no separate search key
+ * is set (OpenAI, Anthropic, AI Gateway). Gemini and OpenAI-compatible
+ * servers need a Tavily/Brave key instead (AI settings → Web search).
+ */
+export function nativeSearch(c = getAiConfig()): Record<string, unknown> {
+  if (!c?.model) return {};
+  const key = apiKey(c);
+  switch (c.provider) {
+    case "openai":
+      return { webSearch: createOpenAI({ apiKey: key }).tools.webSearch({}) };
+    case "anthropic":
+      return { webSearch: createAnthropic({ apiKey: key }).tools.webSearch_20250305({ maxUses: 5 }) };
+    case "gateway":
+      return { webSearch: createGateway({ apiKey: key }).tools.perplexitySearch({}) };
+    default:
+      return {};
+  }
+}
+
 /** The configured language model, or a FormError the admin can act on. */
 export function languageModel(c = getAiConfig()): LanguageModel {
   if (!c?.model) throw new FormError("Set up an AI provider first (Admin → AI assistant → Settings).");

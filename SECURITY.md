@@ -16,6 +16,11 @@
   - more than 150 "not found" answers in 10 minutes (URL guessing) blocks the visitor for 10 minutes;
   - static assets and the live stream don't count.
 - **Headers**: CSP, HSTS, nosniff, frame denial, referrer and permissions policy on **every** response, including errors and redirects. Methods other than GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS get `405` (`server.mjs`).
+- **AI assistant powers**:
+  - Every change to the site waits for the admin's approval in the chat. That covers pictures, news, ranking, requests, settings and deletions.
+  - **Files** the admin attaches, plus pictures the assistant downloads or edits, are kept 30 days in `DATA_DIR/assistant-files`. Only their owner can open them, through `/api/admin/files/<id>`. Anything that isn't an image is served as a sandboxed download, never as a page.
+  - **Internet**: the assistant can only open public websites. Addresses that point to this server, the local network or cloud metadata are refused, checked against the real DNS answer at connect time (redirects included). `ISEC_FETCH_ALLOW_PRIVATE=1` exists for tests only: never set it in production.
+  - **Google** access is read-only (Drive, Sheets, Forms), uses your own OAuth client, and the refresh token is stored encrypted. "Disconnect Google" revokes it.
 - **Uploaded images** (`/media/u/`): only PNG/JPEG/WebP are accepted. They are served only through signed, expiring URLs, only as resized WebP copies (never the original), and only to this site's own pages.
 - **`/flags/`**: public country-flag icons (open-source flag-icons set), sandboxed SVG. There is nothing private there.
 
