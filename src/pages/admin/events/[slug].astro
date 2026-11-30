@@ -108,9 +108,8 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
         <div class="field"><label for="endDate">End date</label><input id="endDate" name="endDate" type="date" required value={ev?.endDate ?? ""} /></div>
         <div class="field">
           <label for="timeZone">Time zone</label>
-          <input id="timeZone" name="timeZone" required list="zones" autocomplete="off" spellcheck="false" value={ev?.timeZone ?? "Asia/Shanghai"} aria-describedby="tz-hint" />
+          <input id="timeZone" name="timeZone" required list="zones" autocomplete="off" spellcheck="false" value={ev?.timeZone ?? "Asia/Shanghai"} />
           <datalist id="zones">{zones.map((z) => <option value={z} />)}</datalist>
-          <span id="tz-hint" class="hint">Match times are entered in this zone.</span>
         </div>
         <div class="field">
           <label for="location">Location</label><input id="location" name="location" required maxlength="100" value={ev?.location ?? ""} placeholder="e.g. Beijing, China" />
@@ -135,7 +134,7 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
     <section class="admin-section ev-sec" id="teams" aria-labelledby="teams-h">
       <h2 id="teams-h">Teams attending</h2>
       <ChipGroup name="teams" legend="Choose the teams" options={teams.map((t) => ({ value: t.slug, label: t.name }))} selected={ev?.teams ?? []} />
-      {teams.length === 0 && <p class="hint">No teams yet. <a href="/admin/teams/new/">Add a team</a> first.</p>}
+      {teams.length === 0 && <p class="hint"><a href="/admin/teams/new/">Add a team</a></p>}
     </section>
 
     <section class="admin-section ev-sec" id="stages" aria-labelledby="stages-h">
@@ -144,17 +143,15 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
       <div class="stage-grid">
         <div class="field">
           <label for="format">Format summary, one line per stage</label>
-          <textarea id="format" name="format" rows="3" placeholder={"Groups, double elimination, best of three\nPlayoffs, best of three"} aria-describedby="format-hint">{ev?.format.join("\n") ?? ""}</textarea>
-          <span id="format-hint" class="hint">Shown on the event page. The bracket itself comes from the stage names of the matches (see Bracket below).</span>
+          <textarea id="format" name="format" rows="3" placeholder={"Groups, double elimination, best of three\nPlayoffs, best of three"} >{ev?.format.join("\n") ?? ""}</textarea>
         </div>
         <fieldset class="swiss">
-          <legend>Swiss stage <span class="muted">(optional)</span></legend>
+          <legend>Swiss stage</legend>
           <div class="form-grid">
-            <div class="field"><label for="swissStage">Stage name prefix</label><input id="swissStage" name="swissStage" maxlength="40" value={ev?.swiss?.stage ?? ""} placeholder="e.g. Swiss" aria-describedby="swiss-hint" /></div>
+            <div class="field"><label for="swissStage">Stage name prefix</label><input id="swissStage" name="swissStage" maxlength="40" value={ev?.swiss?.stage ?? ""} placeholder="e.g. Swiss" /></div>
             <div class="field"><label for="swissWins">Wins to advance</label><input id="swissWins" name="swissWins" type="number" min="1" max="5" value={ev?.swiss?.wins ?? 3} /></div>
             <div class="field"><label for="swissLosses">Losses to go out</label><input id="swissLosses" name="swissLosses" type="number" min="1" max="5" value={ev?.swiss?.losses ?? 3} /></div>
           </div>
-          <p id="swiss-hint" class="hint">Matches whose stage starts with the prefix (e.g. "Swiss: Round 1") build the Swiss table. Leave empty for none.</p>
         </fieldset>
       </div>
       {otherEvents.length > 0 && <ChipGroup name="related" legend="Related events (stages of the same competition)" options={otherEvents.map((e) => ({ value: e.slug, label: e.name }))} selected={ev?.related ?? []} />}
@@ -178,7 +175,7 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
           </select>
         </div>
       </div>
-      {eligible.length > 0 ? <ChipGroup name="evps" legend="EVPs (Exceptionally Valuable Players)" options={eligible.map((p) => ({ value: p.slug, label: p.nickname }))} selected={ev?.evps ?? []} /> : <p class="hint">Choose the attending teams and save to pick an MVP and EVPs.</p>}
+      {eligible.length > 0 ? <ChipGroup name="evps" legend="EVPs (Exceptionally Valuable Players)" options={eligible.map((p) => ({ value: p.slug, label: p.nickname }))} selected={ev?.evps ?? []} /> : null}
       <div class="table-wrap" role="region" aria-labelledby="prize-h" tabindex="0">
         <table class="data-table compact prize-table">
           <caption id="prize-h">Prize distribution</caption>
@@ -199,12 +196,10 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
           </tbody>
         </table>
       </div>
-      <p class="hint">Empty rows are ignored; save to get more.</p>
       <label class="check"><input type="checkbox" name="resnapshot" /> Re-capture prize rosters from the current rosters (after a placement's lineup changed)</label>
     </section>
 
     <div class="save-bar">
-      <span class="muted">{isNew ? "Name, dates and location are enough to start." : "Saves Details, Teams, Stages and Results."}</span>
       <button type="submit" class="btn">{isNew ? "Create event" : "Save event"}</button>
     </div>
   </form>
@@ -216,9 +211,6 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
           <h2 id="bracket-h">Bracket: two groups + playoffs</h2>
           {slotted > 0 && <a href={`/events/${ev.slug}/#brackets`} target="_blank" rel="noopener">See the bracket</a>}
         </div>
-        <p class="muted bracket-sum">
-          Groups A and B (8 teams, double elimination: upper QF → SF → final, lower R1 → R2 → final), then single-elimination playoffs: A2–B3 and B2–A3 in the quarter-finals, group winners join in the semis, then the Grand final.
-        </p>
         <div class="progress" role="group" aria-label="Bracket progress">
           <meter min="0" max={PLAY_ORDER.length} value={slotted} aria-label="Bracket matches in place"></meter>
           <span><span class="mono">{slotted}</span> of <span class="mono">{PLAY_ORDER.length}</span> matches in place{toLink.length ? <>; <span class="mono">{toLink.length}</span> existing will be linked</> : ""}</span>
@@ -247,8 +239,7 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
             <div class="field"><label for="gap">Minutes between matches</label><input id="gap" name="gap" type="number" min="30" max="600" step="15" required value="90" /></div>
           </div>
           <details class="seeding">
-            <summary>Seed the groups (optional)</summary>
-            <p class="hint">Teams play the upper quarter-final next to them. Leave empty for TBD; a match already scheduled between the same two teams is linked instead of duplicated.</p>
+            <summary>Seed the groups</summary>
             <div class="seed-groups">
               {["A", "B"].map((g) => (
                 <fieldset class="seed-group">
@@ -272,7 +263,6 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
           </details>
           <div class="actions">
             <button type="submit" class="btn">{slotted ? "Add the missing matches" : "Create bracket matches"}</button>
-            <span class="hint">Runs on its own: save other changes above first. Start times can be changed on each match.</span>
           </div>
         </form>
       </section>
@@ -286,9 +276,9 @@ const BO = [{ value: "1", label: "Bo1" }, { value: "3", label: "Bo3" }, { value:
         <div class="danger-row">
           {
             matches.length ? (
-              <p class="muted">This event still has <span class="mono">{matches.length}</span> matches. Delete them first in the <a href={`/admin/matches/?event=${ev.slug}`}>match list</a> (tick them, then "Delete selected").</p>
+              <p class="muted"><a href={`/admin/matches/?event=${ev.slug}`}><span class="mono">{matches.length}</span> matches</a> left; delete them first.</p>
             ) : (
-              <p class="muted">Removes the event and its page. This can't be undone.</p>
+              <p class="muted">Can't be undone.</p>
             )
           }
           {matches.length === 0 && <ConfirmDelete id="delete-event" what={ev.name} action={`/admin/events/${ev.slug}/`} label="Delete event" />}

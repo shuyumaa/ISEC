@@ -71,6 +71,17 @@ const TOOL_LABELS: Record<string, [string, string]> = {
   decideTeamRequest: ["Decide team request", ""],
   deleteTransfer: ["Remove transfer", ""],
   updateSiteText: ["Change site wording", ""],
+  getRanking: ["Looked at the ranking", "Looking at the ranking"],
+  getPlayerStats: ["Looked at player stats", "Looking at player stats"],
+  listMatches: ["Looked at matches", "Looking at matches"],
+  listTransfers: ["Looked at transfers", "Looking at transfers"],
+  getAuditLog: ["Looked at the change log", "Looking at the change log"],
+  listSeasons: ["Looked at seasons", "Looking at seasons"],
+  createTeams: ["Create teams", ""],
+  createPlayers: ["Add players", ""],
+  updateMatchDetails: ["Edit match", ""],
+  setVeto: ["Set veto", ""],
+  saveSeason: ["Save season", ""],
 };
 /** Write tools whose approval card is styled as destructive. */
 const DANGER = new Set(["deleteMatches", "deleteEvent", "deleteTeam", "deletePlayer", "deleteNews", "removePicture", "deleteTransfer"]);
@@ -142,12 +153,20 @@ function inputRows(input: unknown): [string, string][] {
     if (v === undefined || v === "") continue;
     if (k === "matches" && Array.isArray(v)) {
       for (const x of v as Record<string, unknown>[]) rows.push([String(x.stage), `${String(x.start ?? "").replace("T", " ")} · Bo${x.bestOf} · ${x.teamA ?? "TBD"} vs ${x.teamB ?? "TBD"}`]);
-    } else if (k === "players" && Array.isArray(v)) {
+    } else if (k === "players" && Array.isArray(v) && typeof v[0] === "object" && "kills" in (v[0] as object)) {
       for (const p of v as Record<string, unknown>[]) rows.push([String(p.player), `${p.kills}–${p.deaths}${p.assists !== undefined ? `–${p.assists}` : ""}${p.adr !== undefined ? ` · ADR ${p.adr}` : ""}${p.rating !== undefined ? ` · ${p.rating}` : ""}`]);
+    } else if (k === "steps" && Array.isArray(v) && typeof v[0] === "object" && "action" in (v[0] as object)) {
+      for (const s of v as { team?: string; action: string; map: string }[]) rows.push([s.team ? `Team ${s.team}` : "—", `${s.action} ${s.map}`]);
     } else if (k === "steps" && Array.isArray(v)) {
       for (const s of v as Record<string, unknown>[]) rows.push([label(String(s.op)), Object.entries(s).filter(([n]) => n !== "op").map(([n, x]) => `${n} ${x}`).join(", ") || "yes"]);
     } else if (k === "sheets" && Array.isArray(v)) {
       for (const s of v as { name: string; rows: unknown[] }[]) rows.push([`Sheet ${s.name}`, `${s.rows.length} rows`]);
+    } else if (k === "teams" && Array.isArray(v) && typeof v[0] === "object") {
+      for (const t of v as { name: string; tag: string; school?: string }[]) rows.push([t.tag, `${t.name}${t.school ? ` · ${t.school}` : ""}`]);
+    } else if (k === "players" && Array.isArray(v) && typeof v[0] === "object" && "nickname" in (v[0] as object)) {
+      for (const p of v as { nickname: string; team?: string; role?: string }[]) rows.push([p.nickname, `${p.team ?? "free agent"} · ${p.role ?? "Rifler"}`]);
+    } else if (k === "top" && Array.isArray(v)) {
+      (v as { player: string }[]).forEach((t, i) => rows.push([`#${i + 1}`, t.player]));
     } else if (k === "changes" && Array.isArray(v)) {
       for (const c of v as { team: string; adjust: number }[]) rows.push([c.team, `${c.adjust >= 0 ? "+" : ""}${c.adjust}`]);
     } else if (k === "body" && Array.isArray(v)) {

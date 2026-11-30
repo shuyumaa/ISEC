@@ -124,7 +124,6 @@ const gsiConfig = feed
 
   <section class="admin-section" aria-labelledby="maps-h">
     <h2 id="maps-h">Maps</h2>
-    <p class="muted">Leave both scores empty for a map that hasn't been played. The series score is calculated from finished maps.</p>
     <LiveRegion key="maps" deps={deps}>
       <div class="maps-forms">
         {
@@ -193,15 +192,15 @@ const gsiConfig = feed
     </div>
     {
       !ai ? (
-        <p class="muted">Upload an end-of-map scoreboard (CS2, Perfect World, FACEIT, 5E…) and the AI fills in the map score and every player's K/D/A, ADR, HS% and rating for you to check. Connect an AI provider first.</p>
+        <p class="muted">Needs an AI provider.</p>
       ) : draft && draftMap ? (
         <form method="post" action={action} class="form ocr-review" aria-labelledby="ocr-h"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
           <input type="hidden" name="draft" value={draft.id} />
           <input type="hidden" name="map" value={draft.mapIndex} />
           <input type="hidden" name="pickedBy" value={pickValue(draftMap.pickedBy)} />
           {draftMap.startSideA && <input type="hidden" name="startSideA" value={draftMap.startSideA} />}
-          <p class="notice">Read from your screenshot for <strong>map {draft.mapIndex + 1}</strong>. Check every number against the image, fix anything wrong, then save. Nothing is saved yet.</p>
-          {draft.unmatched.length > 0 && <p class="notice">Not on either roster, so left out: {draft.unmatched.join(", ")}. Add their in-game name to the player profile to match them next time.</p>}
+          <p class="notice">Map {draft.mapIndex + 1} from screenshot · not saved yet</p>
+          {draft.unmatched.length > 0 && <p class="notice">Not on either roster: {draft.unmatched.join(", ")}</p>}
           <div class="form-grid">
             <div class="field">
               <label for="ocr-mapName">Map</label>
@@ -237,7 +236,6 @@ const gsiConfig = feed
       ) : (
         <form method="post" action={action} class="form ocr-upload" enctype="multipart/form-data" aria-labelledby="ocr-h" data-busy="Reading the screenshot…"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
           <input type="hidden" name="intent" value="ocr" />
-          <p class="muted">Upload an end-of-map scoreboard (CS2, Perfect World, FACEIT, 5E…). The AI reads the score and every player's numbers; you check them before anything is saved.</p>
           <div class="form-grid">
             <div class="field">
               <label for="ocrMap">Map</label>
@@ -256,7 +254,6 @@ const gsiConfig = feed
 
   <section class="admin-section" aria-labelledby="stats-h">
     <h2 id="stats-h">Player stats</h2>
-    <p class="muted">Kills and deaths are required for a player to appear. Leave ADR, KAST or rating empty to estimate them.</p>
     {
       m.maps.map((map, i) =>
         map.scoreA === undefined ? null : (
@@ -305,11 +302,11 @@ const gsiConfig = feed
                 </table>
               </div>
               <details>
-                <summary>Paste a Perfect World / CSV export instead</summary>
+                <summary>Paste CSV</summary>
                 <div class="field">
                   <label for={`csv-${i}`}>One header row, then one row per player</label>
                   <textarea id={`csv-${i}`} name="csv" rows="6" spellcheck="false" aria-describedby={`csv-hint-${i}`} placeholder="player,kills,deaths,assists,adr,rws,rating,kast,hs,fk,fd,cw,cp,ud,fa"></textarea>
-                  <span id={`csv-hint-${i}`} class="hint">Comma, tab or semicolon separated. Players are matched by nickname, in-game name or Steam ID; pasted values replace the table.</span>
+                  <span id={`csv-hint-${i}`} class="hint">Comma, tab or semicolon separated</span>
                 </div>
               </details>
               <div class="actions"><button type="submit" class="btn small">Save stats for map {i + 1}</button></div>
@@ -377,17 +374,17 @@ const gsiConfig = feed
               </>
             ) : (
               <>
-                <span class="badge blue">Waiting</span> No data received yet. Run the commands below on the match server.
+                <span class="badge blue">Waiting</span> No data yet.
               </>
             )}
           </p>
         ) : (
-          <p class="muted">Connect the tournament server and scores, round history, the kill log and player stats update here and on the site automatically.</p>
+          <p class="muted">Not connected.</p>
         )
       }
       {m.feed?.unmatched?.length ? (
         <p class="notice error">
-          Players on the server not matched to a roster: {m.feed.unmatched.join(", ")}. Set their in-game name or Steam ID under Teams & players.
+          Unmatched on server: {m.feed.unmatched.join(", ")}
         </p>
       ) : null}
     </LiveRegion>
@@ -405,7 +402,7 @@ const gsiConfig = feed
             <textarea id="cmd-cs2" readonly rows="5" spellcheck="false">{cs2Commands}</textarea>
           </div>
           <details>
-            <summary>Observer PC instead: Game State Integration file</summary>
+            <summary>Observer PC (GSI)</summary>
             <div class="field">
               <div class="copy-row">
                 <label for="cmd-gsi">Save as <code>game/csgo/cfg/gamestate_integration_isec.cfg</code></label>

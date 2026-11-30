@@ -34,8 +34,7 @@ const teams = getTeams().toSorted((x, y) => x.name.localeCompare(y.name));
     </div>
     <div class="field wide">
       <label for="summary">Summary</label>
-      <input id="summary" name="summary" required maxlength="300" value={a?.summary ?? ""} aria-describedby="summary-hint" />
-      <span id="summary-hint" class="hint">Shown in lists and search results. Up to 300 characters.</span>
+      <input id="summary" name="summary" required maxlength="300" value={a?.summary ?? ""} />
     </div>
     <div class="form-grid">
       <div class="field">
@@ -65,7 +64,7 @@ const teams = getTeams().toSorted((x, y) => x.name.localeCompare(y.name));
     <div class="field wide">
       <label for="body">Body</label>
       <textarea id="body" name="body" required rows="14" aria-describedby="body-hint">{a?.body.join("\n\n") ?? ""}</textarea>
-      <span id="body-hint" class="hint">Separate paragraphs with a blank line. Plain text; formatting is applied by the site.</span>
+      <span id="body-hint" class="hint">Blank line between paragraphs</span>
     </div>
     <fieldset>
       <legend>Teams in this story</legend>

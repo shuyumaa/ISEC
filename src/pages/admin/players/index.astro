@@ -134,7 +134,6 @@ const href = (s?: PlayerStatus) => {
   <section class="admin-section" aria-labelledby="moves-h">
     <div class="section-head">
       <h2 id="moves-h">Recent moves</h2>
-      <span class="muted">Recorded automatically when a team or status changes. Shown on the home page.</span>
     </div>
     {moves.length ? <ol class="moves">{moves.map((t) => <TransferRow transfer={t} deletable />)}</ol> : <p class="empty">No moves yet.</p>}
   </section>

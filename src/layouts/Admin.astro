@@ -107,6 +107,13 @@ const current = (n: NavItem) => (n.exact ? path === n.href || path === home.slic
               <span class="dot" aria-hidden="true" />
               <span class="label">Live</span>
             </span>
+            {
+              panel === "admin" && (
+                <button type="button" class="btn ghost small jump-open" command="show-modal" commandfor="jump" aria-keyshortcuts="Control+K Meta+K">
+                  <Icon name="search" size={14} /> Jump <kbd>⌘K</kbd>
+                </button>
+              )
+            }
             {user && <span class="whoami">{user.username}</span>}
             <a href={myTeam ? `/teams/${myTeam.slug}/` : "/"} class="btn ghost small" target="_blank" rel="noopener">
               {myTeam ? "View team page" : "View site"} <Icon name="arrow" size={14} />
@@ -155,11 +162,24 @@ const current = (n: NavItem) => (n.exact ? path === n.href || path === home.slic
     <p id="admin-toast" class="toast" role="status" aria-live="polite" hidden></p>
     <p id="live-announcer" class="visually-hidden" role="status"></p>
 
+    {
+      !bare && panel === "admin" && (
+        <dialog id="jump" class="jump" aria-label="Jump to" closedby="any">
+          <div class="jump-box">
+            <Icon name="search" size={16} />
+            <input id="jump-q" type="text" role="combobox" aria-expanded="true" aria-controls="jump-list" aria-autocomplete="list" aria-label="Jump to" placeholder="Jump to a page, team, player, event, match…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus />
+            <kbd>Esc</kbd>
+          </div>
+          <ul id="jump-list" role="listbox" aria-label="Results"></ul>
+        </dialog>
+      )
+    }
     <script>
       import "../scripts/polyfills";
       import "../scripts/theme";
       import "../scripts/time";
       import "../scripts/live";
+      import "../scripts/jump";
       import "../scripts/admin";
       import "../scripts/dialogs";
     </script>

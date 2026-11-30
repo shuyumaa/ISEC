@@ -21,9 +21,6 @@ const on = !!getSettings().comingSoon;
   </a>
   <div class="cs-body">
     <h2 id="cs-h">Coming soon page <span class:list={["badge", { green: on }]}>{on ? "On" : "Off"}</span></h2>
-    <p class="muted">
-      {on ? "Visitors only see the coming-soon page. You're signed in as an admin, so you still see the full site." : "The full site is public. Turn this on to show only the coming-soon page to visitors."}
-    </p>
     <form method="post" action="/admin/settings/" class="cs-actions"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
       <input type="hidden" name="intent" value="coming-soon" />
       <input type="hidden" name="back" value={back} />
@@ -71,6 +68,11 @@ const on = !!getSettings().comingSoon;
       inline-size: 60%;
       aspect-ratio: 960 / 445;
       background: var(--logo-dark) center / contain no-repeat;
+    }
+    .cs-body {
+      display: grid;
+      gap: var(--sp-03);
+      justify-items: start;
     }
     .cs-actions {
       display: flex;

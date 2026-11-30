@@ -5,7 +5,7 @@ import ConfirmDelete from "../../../components/admin/ConfirmDelete.astro";
 import { handlePost } from "../../../server/handle";
 import { PROVIDERS, clearAiConfig, getAiConfig, listModels, saveAiConfig, testAi, type AiConfig } from "../../../server/ai/config";
 import { FormError } from "../../../server/forms";
-import { CALLBACK_PATH, GOOGLE_SCOPES, disconnectGoogle, getGoogleConfig, saveGoogleClient } from "../../../server/ai/google";
+import { CALLBACK_PATH, disconnectGoogle, getGoogleConfig, saveGoogleClient } from "../../../server/ai/google";
 import { SEARCH_PROVIDERS, clearSearchConfig, getSearchConfig, saveSearchConfig } from "../../../server/ai/web";
 import { servedOverHttps } from "../../../server/origin";
 
@@ -69,7 +69,6 @@ if (c) {
 
   <section class="admin-section" aria-labelledby="prov-h">
     <h2 id="prov-h">Provider and key</h2>
-    <p class="muted">The assistant and the scoreboard reader use your own AI account. The key is encrypted on the server and never shown again; only its last four characters are.</p>
     <form method="post" class="form ai-form" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
       <input type="hidden" name="intent" value="save" />
       <ChoiceGroup wide name="provider" legend="Provider" value={provider} options={Object.entries(PROVIDERS).map(([value, p]) => ({ value, label: p.label }))} />
@@ -79,13 +78,11 @@ if (c) {
       <div class="form-grid">
         <div class="field base-url">
           <label for="baseURL">Base URL</label>
-          <input id="baseURL" name="baseURL" type="text" inputmode="url" spellcheck="false" maxlength="300" placeholder="https://openrouter.ai/api/v1" value={c?.baseURL ?? ""} aria-describedby="base-hint" />
-          <span id="base-hint" class="hint">Only for OpenAI-compatible servers. http:// is allowed for localhost.</span>
+          <input id="baseURL" name="baseURL" type="text" inputmode="url" spellcheck="false" maxlength="300" placeholder="https://openrouter.ai/api/v1" value={c?.baseURL ?? ""} />
         </div>
         <div class="field">
           <label for="apiKey">API key</label>
-          <input id="apiKey" name="apiKey" type="password" spellcheck="false" autocomplete="off" maxlength="500" placeholder={c?.keyHint ? `Saved: ••••${c.keyHint}` : "Paste the key"} aria-describedby="key-hint" />
-          <span id="key-hint" class="hint">{c?.keyHint ? "Leave empty to keep the saved key." : "Stored encrypted. Optional only for a local server without a key."}</span>
+          <input id="apiKey" name="apiKey" type="password" spellcheck="false" autocomplete="off" maxlength="500" placeholder={c?.keyHint ? `Saved: ••••${c.keyHint}` : "Paste the key"} />
         </div>
         <div class="field">
           <label for="model">Model</label>
@@ -123,10 +120,6 @@ if (c) {
       <h2 id="search-h">Web search</h2>
       <span class:list={["badge", { green: !!search || native }]}>{search ? SEARCH_PROVIDERS[search.provider].label : native ? "Built in" : "Off"}</span>
     </div>
-    <p class="muted">
-      The assistant can always open a web page you link and download pictures from public sites. To let it <em>search</em>,
-      {native ? ` it uses ${PROVIDERS[c!.provider].label}'s built-in search; add a search key below only to use Tavily or Brave instead.` : " add a search key (Gemini and OpenAI-compatible servers have no built-in search)."}
-    </p>
     <form method="post" class="form ai-form" aria-labelledby="search-h" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
       <input type="hidden" name="intent" value="search" />
       <ChoiceGroup name="searchProvider" legend="Search provider" value={search?.provider ?? "tavily"} options={Object.entries(SEARCH_PROVIDERS).map(([value, p]) => ({ value, label: p.label }))} />
@@ -135,8 +128,7 @@ if (c) {
       </ul>
       <div class="field key-field">
         <label for="searchKey">Search API key</label>
-        <input id="searchKey" name="searchKey" type="password" spellcheck="false" autocorrect="off" autocapitalize="none" maxlength="300" placeholder={search ? `Saved: ••••${search.keyHint}` : "Paste the key"} aria-describedby="search-key-hint" />
-        <span id="search-key-hint" class="hint">{search ? "Leave empty to keep the saved key." : "Stored encrypted, like the AI key."}</span>
+        <input id="searchKey" name="searchKey" type="password" spellcheck="false" autocorrect="off" autocapitalize="none" maxlength="300" placeholder={search ? `Saved: ••••${search.keyHint}` : "Paste the key"} />
       </div>
       <div class="actions">
         <button type="submit" class="btn">Save web search</button>
@@ -150,7 +142,6 @@ if (c) {
       <h2 id="google-h">Google Drive &amp; Forms</h2>
       <span class:list={["badge", { green: !!google?.refreshSealed }]}>{google?.refreshSealed ? "Connected" : google ? "Not signed in" : "Off"}</span>
     </div>
-    <p class="muted">Lets the assistant read Google Sheets, Docs, Slides, Forms (with every response) and files in your Drive. Read-only: it can't change or delete anything in Google.</p>
     {
       google?.refreshSealed ? (
         <div class="connected">
@@ -181,8 +172,7 @@ if (c) {
               </div>
               <div class="field">
                 <label for="googleSecret">Client secret</label>
-                <input id="googleSecret" name="googleSecret" type="password" maxlength="200" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder={google ? "Saved (leave empty to keep)" : "Paste the secret"} aria-describedby="google-secret-hint" />
-                <span id="google-secret-hint" class="hint">Stored encrypted.</span>
+                <input id="googleSecret" name="googleSecret" type="password" maxlength="200" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder={google ? "Saved (leave empty to keep)" : "Paste the secret"} />
               </div>
             </div>
             <div class="actions"><button type="submit" class="btn ghost">Save client</button></div>
@@ -191,14 +181,12 @@ if (c) {
             google && (
               <div class="actions">
                 <a class="btn" href="/admin/assistant/google/connect/">Connect Google</a>
-                <span class="hint">Opens Google to sign in and allow read-only access ({GOOGLE_SCOPES.length - 2} permissions).</span>
               </div>
             )
           }
         </>
       )
     }
-    <p class="hint">Google must be reachable from this server: a server in mainland China can't reach Google without a proxy.</p>
   </section>
 </Admin>
 

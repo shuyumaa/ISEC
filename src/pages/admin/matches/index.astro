@@ -46,7 +46,7 @@ const filters = [["all", "All"], ["live", "Live"], ["upcoming", "Upcoming"], ["c
 
   <details class="admin-section" id="new" open={openNew}>
     <summary>Schedule a match</summary>
-    {!canSchedule && <p class="notice">Before scheduling, <a href="/admin/events/new/">create an event</a> and <a href="/admin/teams/new/">add at least two teams</a>.</p>}
+    {!canSchedule && <p class="notice">Needs an <a href="/admin/events/new/">event</a> and two <a href="/admin/teams/new/">teams</a>.</p>}
     <form method="post" class="form" hidden={!canSchedule}><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
       <MatchMetaFields presetEvent={evFilter || (Astro.url.searchParams.get("event") ?? undefined)} />
       <div class="actions"><button type="submit" class="btn">Create match</button></div>
@@ -116,7 +116,7 @@ const filters = [["all", "All"], ["live", "Live"], ["upcoming", "Upcoming"], ["c
 
     <dialog id="bulk-delete" class="confirm" aria-labelledby="bulk-delete-title" closedby="any">
       <h2 id="bulk-delete-title">Delete <span data-count>0</span> matches?</h2>
-      <p>Their scores, maps and player stats are removed too, and connected game servers are disconnected. This can't be undone.</p>
+      <p>Maps and stats go too. Can't be undone.</p>
       <div class="actions">
         <button type="button" class="btn ghost" command="close" commandfor="bulk-delete" autofocus>Cancel</button>
         <button type="submit" class="btn danger" form="bulk-form">Delete matches</button>
