@@ -5,14 +5,16 @@ import Icon from "./Icon.astro";
 interface Props {
   event: EsportsEvent;
   compact?: boolean;
+  /** Omit the status tag when the card already sits under a status heading. */
+  hideStatus?: boolean;
 }
-const { event: ev, compact = false } = Astro.props;
+const { event: ev, compact = false, hideStatus = false } = Astro.props;
 const statusLabel = { ongoing: "Ongoing", upcoming: "Upcoming", completed: "Completed" }[ev.status];
 ---
 
 <a class:list={["event-card", { compact }]} href={`/events/${ev.slug}/`}>
   <span class="top">
-    <span class:list={["badge", { green: ev.status === "ongoing", blue: ev.status === "upcoming" }]}>{statusLabel}</span>
+    {!hideStatus && <span class:list={["badge", { green: ev.status === "ongoing", blue: ev.status === "upcoming" }]}>{statusLabel}</span>}
     <span class:list={["badge", { purple: ev.tier === "Major" }]}>{ev.tier}</span>
   </span>
   <span class="name">{ev.name}</span>

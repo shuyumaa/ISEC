@@ -37,8 +37,6 @@
     gap: var(--sp-04);
     text-decoration: none;
     font-weight: 600;
-    letter-spacing: 0.032em;
-    text-transform: uppercase;
     font-size: var(--type-label);
 
     & > span:last-child {
@@ -52,6 +50,14 @@
   .whoami {
     font-size: var(--type-body-sm);
     color: var(--header-fg-secondary);
+  }
+  /* Phones: the header keeps to two rows (who you are and the shortcut hint
+     matter less than reaching Jump and Sign out). */
+  @media (width < 36rem) {
+    .whoami,
+    .jump-open kbd {
+      display: none;
+    }
   }
   .admin-header-actions {
     display: flex;
@@ -114,8 +120,6 @@
         padding: 0 var(--sp-05) var(--sp-02);
         font-size: var(--type-label);
         font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
         color: var(--text-muted);
       }
     }
@@ -476,10 +480,24 @@
   }
 
   /* Dashboard numbers. */
+  /* Rows split evenly (4: 4 / 2+2; 6: 6 / 3+3 / 2+2+2), never a lone orphan. */
   .tiles {
+    --n: 4;
     display: grid;
     gap: var(--sp-04);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    &:has(> :nth-child(6)) {
+      --n: 6;
+      @container page (width >= 30rem) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @container page (width >= 54rem) {
+      &,
+      &:has(> :nth-child(6)) {
+        grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      }
+    }
     & a,
     & div {
       display: grid;
@@ -677,7 +695,7 @@
   .jump-box kbd {
     padding: 0 var(--sp-02);
     border: var(--border-width) solid currentColor;
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     font-size: var(--type-label);
     line-height: 1.25rem;
     opacity: 0.75;

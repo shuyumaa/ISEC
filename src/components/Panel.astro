@@ -1,6 +1,4 @@
 ---
-import Icon from "./Icon.astro";
-
 interface Props {
   title: string;
   id?: string;
@@ -22,7 +20,6 @@ const H = `h${headingLevel}` as "h2" | "h3";
         <a class="link-arrow" href={href}>
           {linkLabel}
           <span class="visually-hidden">: {title}</span>
-          <Icon name="arrow" size={14} />
         </a>
       )
     }

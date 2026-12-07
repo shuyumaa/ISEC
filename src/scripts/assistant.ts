@@ -53,6 +53,8 @@ const TOOL_LABELS: Record<string, [string, string]> = {
   readFile: ["Read file", "Reading file"],
   editImage: ["Edited image", "Editing image"],
   createSpreadsheet: ["Made spreadsheet", "Making spreadsheet"],
+  exportData: ["Exported", "Exporting"],
+  loadSkill: ["Loaded skill", "Loading skill"],
   openWebPage: ["Opened web page", "Opening web page"],
   downloadImage: ["Downloaded picture", "Downloading picture"],
   webSearch: ["Searched the web", "Searching the web"],
@@ -363,7 +365,14 @@ const pendingApprovals = (): string[] =>
     ?.parts.flatMap((p) => ("toolCallId" in p && p.state === "approval-requested" && p.approval && !p.approval.isAutomatic ? [p.approval.id] : [])) ?? [];
 
 const toolName = (part: ToolPart) => (part.type === "dynamic-tool" ? part.toolName : part.type.slice(5));
-const isWrite = (part: ToolPart) => TOOL_LABELS[toolName(part)]?.[1] === "";
+/** MCP tools are named mcp_<server>_<tool>; show them as "server · tool". */
+const mcpLabel = (name: string): [string, string] | undefined => {
+  const m = /^mcp_([a-z0-9_]+?)_(.+)$/.exec(name);
+  return m ? [`${m[1]!.replace(/_/g, "-")} · ${m[2]!.replace(/_/g, " ")}`, ""] : undefined;
+};
+const labelFor = (name: string) => TOOL_LABELS[name] ?? mcpLabel(name) ?? [name, name];
+// Changes (and anything waiting for approval, e.g. MCP tools) get a full card.
+const isWrite = (part: ToolPart) => labelFor(toolName(part))[1] === "" || part.state === "approval-requested";
 const isPending = (part: ToolPart) => part.state === "approval-requested" && !!part.approval && !part.approval.isAutomatic;
 
 function approveButtons(ids: string[], danger: boolean, all: boolean) {
@@ -389,7 +398,7 @@ function toolStack(parts: ToolPart[]) {
   const done = n((p) => p.state === "output-available");
   const failed = n((p) => p.state === "output-error");
   const declined = n((p) => p.state === "output-denied" || (p.state === "approval-responded" && !p.approval?.approved));
-  const names = [...new Set(parts.map((p) => TOOL_LABELS[toolName(p)]?.[0] ?? toolName(p)))];
+  const names = [...new Set(parts.map((p) => labelFor(toolName(p))[0]))];
   const head = el("div", "stack-head");
   const title = el("div", "stack-title");
   title.append(el("strong", undefined, `${parts.length} changes`), el("span", "muted", names.join(", ")));
@@ -437,8 +446,8 @@ function filePreview(id: string, name: string, kind: string, caption?: string) {
 
 function toolCard(part: ToolPart, compact = false) {
   const name = toolName(part);
-  const [done, doing] = TOOL_LABELS[name] ?? [name, name];
-  const write = !doing;
+  const [done, doing] = labelFor(name);
+  const write = !doing || part.state === "approval-requested";
   const state = part.state;
   if (!write) {
     // Read tools: one quiet line.

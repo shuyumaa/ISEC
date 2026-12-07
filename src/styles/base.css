@@ -128,8 +128,15 @@
 
   code,
   kbd,
+  pre,
+  samp,
+  textarea[readonly] {
+    font-family: var(--font-code);
+  }
+  /* Figures: text face, tabular numerals. */
   .mono {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (prefers-reduced-motion: no-preference) {

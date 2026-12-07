@@ -196,7 +196,9 @@ const fmt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "
       & time,
       & code {
         color: var(--text-secondary);
-        font-family: var(--font-mono);
+      }
+      & code {
+        font-family: var(--font-code);
         font-size: var(--type-label);
       }
     }

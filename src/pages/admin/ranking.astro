@@ -1,4 +1,5 @@
 ---
+import ExportMenu from "../../components/admin/ExportMenu.astro";
 import Admin from "../../layouts/Admin.astro";
 import TeamMark from "../../components/TeamMark.astro";
 import { eloSettings, getRanking, getRankingUpdated, getTeams, playerEloTable, player, team } from "../../data";
@@ -26,6 +27,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 <Admin title="Ranking" error={result?.error}>
   <a slot="actions" class="btn ghost" href="/ranking/" target="_blank" rel="noopener">View public ranking</a>
+  <ExportMenu slot="actions" dataset="ranking" more={["stats"]} />
 
 
   <section class="admin-section">

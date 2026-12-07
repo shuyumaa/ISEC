@@ -68,10 +68,10 @@ const short = (slug?: string) => (slug ? team(slug).tag : "Decider");
                       <div class="map-score">
                         <span class:list={["side", { won: aWon, lost: bWon }]}>
                           <TeamMark team={a} />
-                          <span class="pts">{map.scoreA}</span>
+                          <span class="pts" data-tick={`map-${map.map}-a`}>{map.scoreA}</span>
                         </span>
                         <span class:list={["side", "right", { won: bWon, lost: aWon }]}>
-                          <span class="pts">{map.scoreB}</span>
+                          <span class="pts" data-tick={`map-${map.map}-b`}>{map.scoreB}</span>
                           <TeamMark team={b} />
                         </span>
                         {map.halfA && map.halfB && (

@@ -4,6 +4,7 @@ import { adminAgent } from "../../../server/ai/agent";
 import { prepareMessages } from "../../../server/ai/attach";
 import { isChatId, saveChat } from "../../../server/ai/chats";
 import { FormError } from "../../../server/forms";
+import { connectMcp, listMcpServers, noMcp } from "../../../server/ai/mcp";
 
 /*
  * Streams the admin assistant's reply (AI SDK UI message stream). Admin-only
@@ -30,9 +31,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
   let agent;
+  // MCP servers connect for this turn only (skipped quickly when none are set up).
+  const mcp = listMcpServers().some((s) => s.enabled) ? await connectMcp() : noMcp;
+  request.signal.addEventListener("abort", () => void mcp.close(), { once: true });
   try {
-    agent = adminAgent(user.username);
+    agent = adminAgent(user.username, mcp);
   } catch (e) {
+    void mcp.close();
     const msg = e instanceof FormError ? e.message : "The AI provider isn't set up correctly.";
     return Response.json({ error: msg }, { status: 409 });
   }
@@ -54,7 +59,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     abortSignal: request.signal,
     originalMessages: forStore as AgentMessage[],
     // Runs when the answer ends, also when it was stopped half-way.
-    onEnd: ({ messages: all }) => persist(all),
+    onEnd: ({ messages: all }) => {
+      persist(all);
+      void mcp.close();
+    },
     // Also formats failed tool calls, which the model reads and can recover from.
     onError: (e) => {
       // The assistant's own checks ("No team …", "That port isn't allowed.") are meant to be read.

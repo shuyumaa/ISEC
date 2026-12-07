@@ -116,7 +116,7 @@ const current = (n: NavItem) => (n.exact ? path === n.href || path === home.slic
             }
             {user && <span class="whoami">{user.username}</span>}
             <a href={myTeam ? `/teams/${myTeam.slug}/` : "/"} class="btn ghost small" target="_blank" rel="noopener">
-              {myTeam ? "View team page" : "View site"} <Icon name="arrow" size={14} />
+              {myTeam ? "View team page" : "View site"}
             </a>
             <form method="post" action="/logout/"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
               <button type="submit" class="btn ghost small">Sign out</button>
@@ -182,6 +182,7 @@ const current = (n: NavItem) => (n.exact ? path === n.href || path === home.slic
       import "../scripts/jump";
       import "../scripts/admin";
       import "../scripts/dialogs";
+      import "../scripts/progress";
     </script>
   </body>
 </html>

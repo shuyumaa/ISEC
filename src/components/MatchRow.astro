@@ -52,13 +52,13 @@ const score = (side: "A" | "B") => {
     <span class:list={["team", state(a.slug)]}>
       <TeamMark team={a} />
       <span class="name"><Flag code={a.countryCode} /> {a.name}</span>
-      <span class="score">{score("A")}</span>
+      <span class="score" data-tick={`row-${m.id}-a`}>{score("A")}</span>
     </span>
     <span class="visually-hidden">{m.status === "upcoming" ? " versus " : ", "}</span>
     <span class:list={["team", state(b.slug)]}>
       <TeamMark team={b} />
       <span class="name"><Flag code={b.countryCode} /> {b.name}</span>
-      <span class="score">{score("B")}</span>
+      <span class="score" data-tick={`row-${m.id}-b`}>{score("B")}</span>
     </span>
   </span>
 
