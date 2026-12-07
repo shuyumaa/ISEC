@@ -1,0 +1,82 @@
+---
+/**
+ * "Export" button with a small menu: the dataset as CSV or Excel, straight
+ * from /api/admin/export (native popover, no script).
+ */
+import { DATASETS, type Dataset } from "../../server/exports";
+interface Props {
+  dataset: Dataset;
+  /** Extra export choices shown in the same menu. */
+  more?: Dataset[];
+  event?: string;
+}
+const { dataset, more = [], event } = Astro.props;
+const id = `export-${dataset}`;
+const href = (d: Dataset, f: "csv" | "xlsx") => `/api/admin/export?dataset=${d}&format=${f}${event ? `&event=${encodeURIComponent(event)}` : ""}`;
+---
+
+<button type="button" class="btn ghost" popovertarget={id}>Export</button>
+<div id={id} popover class="export-menu">
+  {
+    [dataset, ...more].map((d) => (
+      <div class="export-row">
+        <span>{DATASETS[d]}</span>
+        <a href={href(d, "csv")} download>CSV</a>
+        <a href={href(d, "xlsx")} download>Excel</a>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  @layer components {
+    .export-menu {
+      padding: var(--sp-02) 0;
+      min-inline-size: 15rem;
+      border: var(--border-width) solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+      opacity: 0;
+      translate: 0 -4px;
+      transition: opacity var(--duration-fast) var(--ease-productive), translate var(--duration-fast) var(--ease-productive), display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete;
+      &:popover-open {
+        opacity: 1;
+        translate: 0 0;
+        @starting-style {
+          opacity: 0;
+          translate: 0 -4px;
+        }
+      }
+    }
+    /* Tethered under the button (implicit anchor from popovertarget); elsewhere the popover stays centred. */
+    @supports (position-area: block-end) {
+      .export-menu {
+        inset: auto;
+        margin: var(--sp-02) 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      }
+    }
+    .export-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: var(--sp-03);
+      padding: var(--sp-02) var(--sp-04);
+      font-size: var(--type-body-sm);
+      & a {
+        padding: var(--sp-01) var(--sp-02);
+        font-weight: 600;
+      }
+      &:hover {
+        background: var(--layer-hover);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .export-menu {
+        transition: none;
+      }
+    }
+  }
+</style>

@@ -67,14 +67,14 @@ const flagB = flagUrl(b.countryCode);
         ) : (
           <>
             <span class="sb-score">
-              <span class={state(a.slug)}>{seriesA}</span>
+              <span class={state(a.slug)} data-tick={`sb-${m.id}-a`}>{seriesA}</span>
               <span class="sep" aria-hidden="true">:</span>
               <span class="visually-hidden"> to </span>
-              <span class={state(b.slug)}>{seriesB}</span>
+              <span class={state(b.slug)} data-tick={`sb-${m.id}-b`}>{seriesB}</span>
             </span>
             {liveMap && m.bestOf > 1 && (
               <span class="subtle">
-                {liveMap.map} · {liveMap.scoreA}–{liveMap.scoreB}
+                {liveMap.map} <span data-tick={`sbm-${m.id}-a`}>{liveMap.scoreA}</span>–<span data-tick={`sbm-${m.id}-b`}>{liveMap.scoreB}</span>
               </span>
             )}
             {liveMap && m.bestOf === 1 && <span class="subtle">{liveMap.map} · in progress</span>}

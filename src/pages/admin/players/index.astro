@@ -1,4 +1,5 @@
 ---
+import ExportMenu from "../../../components/admin/ExportMenu.astro";
 import Admin from "../../../layouts/Admin.astro";
 import Flag from "../../../components/Flag.astro";
 import Photo from "../../../components/Photo.astro";
@@ -49,6 +50,7 @@ const href = (s?: PlayerStatus) => {
 
 <Admin title="Players" error={result?.error}>
   <a slot="actions" class="btn" href="/admin/players/new/">Add a player</a>
+  <ExportMenu slot="actions" dataset="players" more={["stats", "transfers"]} />
 
   <section class="admin-section">
     <div class="section-head">

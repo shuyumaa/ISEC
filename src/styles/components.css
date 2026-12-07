@@ -516,8 +516,6 @@
     padding: var(--sp-04) 0 var(--sp-02);
     font-size: var(--type-label);
     font-weight: 600;
-    letter-spacing: 0.032em;
-    text-transform: uppercase;
     color: var(--text-secondary);
     border-block-end: var(--border-width) solid var(--border-subtle);
   }
@@ -576,6 +574,71 @@
       animation: flash-update 1.2s var(--ease-productive);
     }
   }
+  /* Navigation progress (scripts/progress.ts): a 2px blue bar under the
+     header that creeps toward the end while the next page loads. */
+  .nav-progress {
+    position: fixed;
+    inset: var(--header-height, 3rem) 0 auto;
+    z-index: 30;
+    block-size: 2px;
+    background: var(--link);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    opacity: 0;
+    pointer-events: none;
+    &.on {
+      opacity: 1;
+      animation: nav-creep 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-progress.on {
+      animation: none;
+      scale: 1 1;
+      opacity: 0.6;
+    }
+  }
+  @keyframes nav-creep {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 0.92 1;
+    }
+  }
+
+  /* A changed figure (score, round count) rolls in from below; a rising
+     score lights green for a beat, like a scoreboard number flipping. */
+  [data-tick] {
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tick,
+    .tick-up {
+      animation: tick-roll var(--duration-slow) var(--ease-entrance);
+    }
+    .tick-up {
+      animation-name: tick-roll, tick-glow;
+      animation-duration: var(--duration-slow), 1.4s;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tick-up {
+      animation: tick-glow 1.4s linear;
+    }
+  }
+  @keyframes tick-roll {
+    from {
+      opacity: 0;
+      translate: 0 0.45em;
+    }
+  }
+  @keyframes tick-glow {
+    from,
+    40% {
+      color: var(--win);
+    }
+  }
   @keyframes flash-update {
     from {
       background-color: var(--layer-hover);
@@ -590,8 +653,6 @@
     gap: var(--sp-02);
     padding-inline: var(--sp-04);
     font-size: var(--type-label);
-    letter-spacing: 0.032em;
-    text-transform: uppercase;
     color: var(--text-secondary);
 
     &[hidden] {
@@ -666,14 +727,12 @@
     grid-template-columns: minmax(0, 1fr);
     background: var(--surface);
   }
-  /* Rail headings are HLTV's small caps-style section titles (headings, not eyebrows). */
+  /* Rail headings: HLTV's bold sentence-case box titles. */
   .rail-title {
     padding: var(--sp-03) var(--sp-04) var(--sp-02);
-    font-size: var(--type-label);
+    font-size: var(--type-body-sm);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
+    color: var(--text-primary);
   }
   .rail-button {
     display: grid;

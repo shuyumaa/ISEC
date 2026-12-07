@@ -1,4 +1,5 @@
 ---
+import ExportMenu from "../../../components/admin/ExportMenu.astro";
 import Admin from "../../../layouts/Admin.astro";
 import Flag from "../../../components/Flag.astro";
 import TeamMark from "../../../components/TeamMark.astro";
@@ -11,6 +12,7 @@ const teams = getTeams().toSorted((a, b) => (pos.get(a.slug)?.rank ?? 999) - (po
 
 <Admin title="Teams">
   <a slot="actions" class="btn" href="/admin/teams/new/">Add a team</a>
+  <ExportMenu slot="actions" dataset="teams" more={["ranking"]} />
   <div class="table-wrap" role="region" aria-label="Teams" tabindex="0">
     <table class="data-table">
       <thead>

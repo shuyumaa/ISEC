@@ -1,4 +1,5 @@
 ---
+import ExportMenu from "../../../components/admin/ExportMenu.astro";
 import Admin from "../../../layouts/Admin.astro";
 import LiveRegion from "../../../components/LiveRegion.astro";
 import LocalTime from "../../../components/LocalTime.astro";
@@ -43,6 +44,7 @@ const filters = [["all", "All"], ["live", "Live"], ["upcoming", "Upcoming"], ["c
 
 <Admin title="Matches" error={result?.error}>
   <a slot="actions" class="btn" href="?new=1#new">Schedule a match</a>
+  <ExportMenu slot="actions" dataset="matches" more={["results"]} event={evFilter || undefined} />
 
   <details class="admin-section" id="new" open={openNew}>
     <summary>Schedule a match</summary>

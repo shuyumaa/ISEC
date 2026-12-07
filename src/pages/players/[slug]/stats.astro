@@ -111,7 +111,7 @@ const others = attrs.filter((a) => a.key !== "firepower");
                   <span class="t-label">{tile.label}</span>
                   <span class="t-track" aria-hidden="true"><span style={`--v: ${tile.pct}%`} class={verdict(tile.pct)} /></span>
                   <span class:list={["t-verdict", verdict(tile.pct)]}>
-                    {verdict(tile.pct)}
+                    {verdict(tile.pct).replace(/^./, (c) => c.toUpperCase())}
                     <span class="visually-hidden">, {tile.pct}th percentile</span>
                   </span>
                 </li>
@@ -163,8 +163,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
       flex-basis: 100%;
       font-size: var(--type-label);
       font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
       color: var(--text-secondary);
     }
     .af-field {
@@ -265,8 +263,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
     .flank-l {
       font-size: var(--type-label);
       color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
     }
     .gauge {
       position: relative;
@@ -300,7 +296,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
       inset-block-start: 22%;
       font-size: var(--type-label);
       font-weight: 600;
-      text-transform: uppercase;
       &.good {
         color: var(--win);
       }
@@ -319,8 +314,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
     .g-label {
       font-size: var(--type-label);
       color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
     }
     .tiles {
       display: grid;
@@ -343,8 +336,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
     .t-label {
       font-size: var(--type-label);
       color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .t-track {
       position: relative;
@@ -372,7 +363,6 @@ const others = attrs.filter((a) => a.key !== "firepower");
       justify-self: end;
       font-size: var(--type-label);
       font-weight: 600;
-      text-transform: uppercase;
       &.good {
         color: var(--win);
       }

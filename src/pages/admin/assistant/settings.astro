@@ -8,6 +8,8 @@ import { FormError } from "../../../server/forms";
 import { CALLBACK_PATH, disconnectGoogle, getGoogleConfig, saveGoogleClient } from "../../../server/ai/google";
 import { SEARCH_PROVIDERS, clearSearchConfig, getSearchConfig, saveSearchConfig } from "../../../server/ai/web";
 import { servedOverHttps } from "../../../server/origin";
+import { deleteSkill, listSkills, saveSkill } from "../../../server/ai/skills";
+import { deleteMcpServer, listMcpServers, saveMcpServer, setMcpEnabled, testMcp } from "../../../server/ai/mcp";
 
 const result = await handlePost(Astro.request, async (form, intent) => {
   if (intent === "delete") {
@@ -38,6 +40,29 @@ const result = await handlePost(Astro.request, async (form, intent) => {
     await disconnectGoogle();
     return { message: "Google disconnected and access withdrawn", redirect: "/admin/assistant/settings/#google-h" };
   }
+  if (intent === "skill-save") {
+    saveSkill(form);
+    return { message: "Skill saved", redirect: "/admin/assistant/settings/#skills-h" };
+  }
+  if (intent === "skill-delete") {
+    deleteSkill(String(form.get("skill") ?? ""));
+    return { message: "Skill deleted", redirect: "/admin/assistant/settings/#skills-h" };
+  }
+  if (intent === "mcp-save") {
+    saveMcpServer(form);
+    return { message: "MCP server saved", redirect: "/admin/assistant/settings/#mcp-h" };
+  }
+  if (intent === "mcp-toggle") {
+    setMcpEnabled(String(form.get("server") ?? ""), form.get("enabled") === "on");
+    return { message: form.get("enabled") === "on" ? "Server enabled" : "Server disabled", redirect: "/admin/assistant/settings/#mcp-h" };
+  }
+  if (intent === "mcp-delete") {
+    deleteMcpServer(String(form.get("server") ?? ""));
+    return { message: "Server removed", redirect: "/admin/assistant/settings/#mcp-h" };
+  }
+  if (intent === "mcp-test") {
+    return { message: await testMcp(String(form.get("server") ?? "")), redirect: "/admin/assistant/settings/#mcp-h" };
+  }
   saveAiConfig(form);
   return { message: "AI provider saved" };
 });
@@ -51,6 +76,8 @@ const redirectUri = origin + CALLBACK_PATH;
 const native = c && ["openai", "anthropic", "gateway"].includes(c.provider);
 // Messages from the Google sign-in round trip (?error=… / ?saved=…).
 const queryError = Astro.url.searchParams.get("error")?.slice(0, 200);
+const skills = listSkills();
+const mcpServers = listMcpServers();
 const provider = c?.provider ?? "gateway";
 // Suggestions for the model field, straight from the provider (best effort).
 let models: string[] = [];
@@ -115,6 +142,90 @@ if (c) {
       </section>
     )
   }
+  <section class="admin-section" aria-labelledby="skills-h">
+    <div class="section-head">
+      <h2 id="skills-h">Skills</h2>
+      <span class="muted"><span class="mono">{skills.length}</span> loaded on demand</span>
+    </div>
+    <div class="table-wrap" role="region" aria-labelledby="skills-h" tabindex="0">
+      <table class="data-table compact skills-table">
+        <thead><tr><th scope="col">Skill</th><th scope="col">When it's used</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          {skills.map((s) => (
+            <tr>
+              <th scope="row" class="mono">{s.name}</th>
+              <td>{s.description}</td>
+              <td class="n">
+                {s.builtIn ? (
+                  <span class="badge">Built in</span>
+                ) : (
+                  <form method="post" class="row-actions"><input type="hidden" name="_csrf" value={Astro.locals.csrf} /><input type="hidden" name="intent" value="skill-delete" /><input type="hidden" name="skill" value={s.name} /><button type="submit" class="btn ghost small">Delete</button></form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <details class="sub-form">
+      <summary>Add or replace a skill</summary>
+      <form method="post" class="form" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+        <input type="hidden" name="intent" value="skill-save" />
+        <div class="form-grid">
+          <div class="field"><label for="skillName">Name</label><input id="skillName" name="skillName" required maxlength="40" pattern="[a-z0-9][a-z0-9 \-]{1,39}" placeholder="prize-payouts" spellcheck="false" autocorrect="off" autocapitalize="none" /></div>
+          <div class="field wide"><label for="skillDescription">When it's used</label><input id="skillDescription" name="skillDescription" required maxlength="200" placeholder="Work out and record prize payouts for an event." /></div>
+          <div class="field wide"><label for="skillBody">Instructions</label><textarea id="skillBody" name="skillBody" required maxlength="6000" rows="6" placeholder={"1. …\n2. …"}></textarea></div>
+        </div>
+        <div class="actions"><button type="submit" class="btn">Save skill</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="admin-section" aria-labelledby="mcp-h">
+    <div class="section-head">
+      <h2 id="mcp-h">MCP servers</h2>
+      <span class:list={["badge", { green: mcpServers.some((s) => s.enabled) }]}>{mcpServers.filter((s) => s.enabled).length} on</span>
+    </div>
+    {
+      mcpServers.length > 0 && (
+        <div class="table-wrap" role="region" aria-labelledby="mcp-h" tabindex="0">
+          <table class="data-table compact">
+            <thead><tr><th scope="col">Name</th><th scope="col">URL</th><th scope="col">Token</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              {mcpServers.map((s) => (
+                <tr>
+                  <th scope="row" class="mono">{s.name}</th>
+                  <td class="mono url-cell">{s.url}</td>
+                  <td class="mono">{s.tokenHint ? `••••${s.tokenHint}` : "—"}</td>
+                  <td>
+                    <form method="post" class="row-actions"><input type="hidden" name="_csrf" value={Astro.locals.csrf} /><input type="hidden" name="server" value={s.name} />
+                      <button type="submit" class="btn ghost small" name="intent" value="mcp-test">Test</button>
+                      <input type="hidden" name="enabled" value={s.enabled ? "" : "on"} />
+                      <button type="submit" class="btn ghost small" name="intent" value="mcp-toggle">{s.enabled ? "Disable" : "Enable"}</button>
+                      <button type="submit" class="btn danger small" name="intent" value="mcp-delete">Remove</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    <details class="sub-form" open={mcpServers.length === 0}>
+      <summary>Add a server</summary>
+      <form method="post" class="form" autocomplete="off"><input type="hidden" name="_csrf" value={Astro.locals.csrf} />
+        <input type="hidden" name="intent" value="mcp-save" />
+        <div class="form-grid">
+          <div class="field"><label for="mcpName">Name</label><input id="mcpName" name="mcpName" required maxlength="24" placeholder="notion" spellcheck="false" autocorrect="off" autocapitalize="none" /></div>
+          <div class="field wide"><label for="mcpUrl">URL (Streamable HTTP)</label><input id="mcpUrl" name="mcpUrl" required maxlength="400" inputmode="url" placeholder="https://mcp.example.com/mcp" spellcheck="false" autocorrect="off" autocapitalize="none" /></div>
+          <div class="field"><label for="mcpToken">Bearer token</label><input id="mcpToken" name="mcpToken" type="password" maxlength="2000" placeholder="Optional" spellcheck="false" autocorrect="off" autocapitalize="none" /></div>
+        </div>
+        <div class="actions"><button type="submit" class="btn">Save server</button></div>
+      </form>
+    </details>
+  </section>
+
   <section class="admin-section" aria-labelledby="search-h">
     <div class="section-head">
       <h2 id="search-h">Web search</h2>
@@ -235,8 +346,25 @@ if (c) {
       overflow-wrap: anywhere;
       padding: 0 var(--sp-02);
       background: var(--layer);
-      font-family: var(--font-mono);
+      font-family: var(--font-code);
       user-select: all;
+    }
+    .skills-table th[scope="row"] {
+      white-space: nowrap;
+    }
+    .url-cell {
+      max-inline-size: 22rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sub-form > summary {
+      cursor: pointer;
+      color: var(--link);
+      font-size: var(--type-body-sm);
+    }
+    .sub-form[open] > summary {
+      margin-block-end: var(--sp-03);
     }
     .connected {
       display: grid;

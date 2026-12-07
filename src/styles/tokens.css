@@ -60,7 +60,11 @@
     --t-dark: #de9b35;
 
     --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    /* Code (server commands, keys, file ids) is the only monospace. */
+    --font-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    /* Figures (scores, ratings, stats) use the text face with tabular numerals,
+       as HLTV does: aligned columns without a typewriter look. */
+    --font-mono: var(--font-sans);
 
     /* Carbon 2x spacing scale */
     --sp-01: 0.125rem;

@@ -27,7 +27,7 @@ const groups: { status: EventStatus; title: string }[] = [
             <Panel title={g.title} id={`events-${g.status}`}>
               <div class="grid-auto event-grid" style="--grid-min: 18rem">
                 {list.map((e) => (
-                  <EventCard event={e} />
+                  <EventCard event={e} hideStatus />
                 ))}
               </div>
             </Panel>
@@ -41,10 +41,10 @@ const groups: { status: EventStatus; title: string }[] = [
 
 <style>
   @layer components {
-    .event-grid {
-      background: var(--border-subtle);
-      border: var(--border-width) solid var(--border-subtle);
-      border-block-start: 0;
+    /* Hairlines come from each card's outline (overlapping across the 1px gap),
+       so a half-empty last row leaves no grey filler cells. */
+    .event-grid > :global(*) {
+      outline: var(--border-width) solid var(--border-subtle);
     }
   }
 </style>

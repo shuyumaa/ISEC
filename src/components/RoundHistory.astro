@@ -22,7 +22,7 @@ const slots = Array.from({ length: count }, (_, i) => ({ n: i + 1, r: byRound.ge
   rounds.length > 0 && (
     <figure class="rounds" aria-labelledby={`rh-${index}`}>
       <figcaption id={`rh-${index}`}>
-        Round history · {map.map}
+        {map.map} round history
         <span class="legend">
           <span class="key ct">CT</span>
           <span class="key t">T</span>
@@ -39,7 +39,7 @@ const slots = Array.from({ length: count }, (_, i) => ({ n: i + 1, r: byRound.ge
               {slots.map(({ n, r }) => {
                 const won = r?.winner === row.side;
                 return (
-                  <li class:list={["cell", won && ["won", r!.side === "CT" ? "ct" : "t"], { half: n === 12 }]} aria-hidden={won ? undefined : "true"}>
+                  <li class:list={["cell", won && ["won", r!.side === "CT" ? "ct" : "t"], { half: n === 12 }]} style={`--i: ${n}`} data-tick={`r${index}-${row.side}-${n}`} aria-hidden={won ? undefined : "true"}>
                     {won && (
                       <>
                         <Icon name={r!.how} size={14} />
@@ -130,6 +130,26 @@ const slots = Array.from({ length: count }, (_, i) => ({ n: i + 1, r: byRound.ge
       /* Half-time marker after round 12. */
       &.half {
         margin-inline-end: var(--sp-02);
+      }
+    }
+    /* First paint: the strip fills left to right, round by round. A live
+       update only rolls in the new round (live.ts marks it .tick). */
+    @media (prefers-reduced-motion: no-preference) {
+      .cell.won {
+        animation: cell-in var(--duration-moderate) var(--ease-entrance) both;
+        animation-delay: calc(var(--i) * 16ms);
+      }
+      :global([data-swapped]) .cell.won:not(.tick) {
+        animation: none;
+      }
+      .cell.won.tick {
+        animation-delay: 0ms;
+      }
+    }
+    @keyframes cell-in {
+      from {
+        opacity: 0;
+        scale: 1 0.3;
       }
     }
     @media (forced-colors: active) {

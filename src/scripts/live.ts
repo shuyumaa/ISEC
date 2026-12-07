@@ -105,9 +105,23 @@ function swap(current: HTMLElement, next: HTMLElement) {
   // Ticked selection boxes (bulk actions) survive the update.
   const ticked = new Set([...current.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-keep]:checked")].map((i) => `${i.name}=${i.value}`));
   const announce = current.dataset.announce !== undefined ? next.querySelector<HTMLElement>("[data-announce-text]")?.textContent : undefined;
+  // Figures marked data-tick="<key>" animate when their value changes (scores, rounds, ratings).
+  const before = new Map([...current.querySelectorAll<HTMLElement>("[data-tick]")].map((el) => [el.dataset.tick!, el.textContent?.trim()]));
 
   const fresh = document.importNode(next, true);
+  fresh.dataset.swapped = "";
   current.replaceWith(fresh);
+
+  let changed = 0;
+  for (const el of fresh.querySelectorAll<HTMLElement>("[data-tick]")) {
+    const was = before.get(el.dataset.tick!);
+    if (was === undefined || was === el.textContent?.trim()) continue;
+    const up = Number(el.textContent) > Number(was);
+    el.classList.add(up ? "tick-up" : "tick");
+    // A timer, not animationend: with reduced motion .tick has no animation to end.
+    setTimeout(() => el.classList.remove("tick", "tick-up"), 1500);
+    changed++;
+  }
 
   for (const id of selectedTabs) document.getElementById(id)?.click();
   if (ticked.size) {
@@ -116,8 +130,11 @@ function swap(current: HTMLElement, next: HTMLElement) {
   }
   if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
   fresh.dispatchEvent(new CustomEvent("isec:hydrate", { bubbles: true }));
-  fresh.classList.add("just-updated");
-  setTimeout(() => fresh.classList.remove("just-updated"), 1200);
+  // Only flash the whole region when no single figure explains the change.
+  if (!changed) {
+    fresh.classList.add("just-updated");
+    setTimeout(() => fresh.classList.remove("just-updated"), 1200);
+  }
 
   if (announce) {
     const live = document.getElementById("live-announcer");

@@ -11,6 +11,8 @@ import { driveRead, driveSearch, googleReady } from "./google";
 import { getSearchConfig, pageText, safeGet, webSearch } from "./web";
 import { storeFile } from "./files";
 import { snapshot } from "../db";
+import { DATASETS, exportFile, toCsv } from "../exports";
+import { findSkill, listSkills } from "./skills";
 
 /*
  * The assistant's wider toolbox: files (read, edit images, make
@@ -42,6 +44,17 @@ export function moreTools(actorName: string) {
   const owner = actorName;
   const as = <T>(fn: () => T) => runAs(`${actorName} (assistant)`, fn);
   const tools = {
+    /* ------------------------------- Skills ------------------------------- */
+    loadSkill: tool({
+      description: "Load a skill's step-by-step instructions before doing a task it covers (see the skill list in your instructions).",
+      inputSchema: z.object({ name: z.string().min(1).max(40) }),
+      execute: ({ name }) => {
+        const s = findSkill(name);
+        if (!s) throw new FormError(`No skill "${name}". Skills: ${listSkills().map((x) => x.name).join(", ")}`);
+        return `Skill ${s.name}:\n${s.body}`;
+      },
+    }),
+
     /* ------------------------------- Files -------------------------------- */
     listFiles: tool({
       description: "Files in the admin's assistant library (uploads, downloads, edits, made files), newest first.",
@@ -58,13 +71,33 @@ export function moreTools(actorName: string) {
       inputSchema: z.object({ fileId, steps: z.array(step).min(1).max(12), format: z.enum(["png", "jpg", "webp"]).optional().describe("png keeps transparency (logos); jpg for photos") }),
       execute: async ({ fileId: id, steps, format }) => fileOut(await editImage(owner, await needFile(id, owner, "image"), steps as ImageStep[], format)),
     }),
-    createSpreadsheet: tool({
-      description: "Make an Excel (.xlsx) file the admin can download, e.g. an export of standings, rosters or stats. First row of each sheet is the header.",
+    exportData: tool({
+      description: `Instant download of site data as CSV or Excel, built on the server (use this for any export of ${Object.keys(DATASETS).join(", ")}; never type the rows yourself). Optional filters: event slug, team slug.`,
       inputSchema: z.object({
+        dataset: z.enum(Object.keys(DATASETS) as [keyof typeof DATASETS, ...(keyof typeof DATASETS)[]]),
+        format: z.enum(["csv", "xlsx"]).default("csv"),
+        event: z.string().max(80).optional(),
+        team: z.string().max(80).optional(),
+      }),
+      execute: async ({ dataset, format, event, team }) => {
+        const f = await exportFile(dataset, format, { event, team });
+        return { ...fileOut(await storeFile(owner, f.body, f.name, "made")), rows: f.rows, download: true };
+      },
+    }),
+    createSpreadsheet: tool({
+      description: "Make a custom CSV or Excel file from rows you provide (only for data that exportData can't produce, e.g. a table you computed). First row is the header.",
+      inputSchema: z.object({
+        format: z.enum(["xlsx", "csv"]).default("xlsx"),
         name: z.string().min(1).max(80),
         sheets: z.array(z.object({ name: z.string().min(1).max(31), rows: z.array(z.array(z.union([z.string().max(2000), z.number(), z.null()])).max(60)).min(1).max(5000) })).min(1).max(10),
       }),
-      execute: async ({ name, sheets }) => ({ ...fileOut(await makeSpreadsheet(owner, name, sheets)), download: true }),
+      execute: async ({ format, name, sheets }) => {
+        if (format === "csv") {
+          const base = name.replace(/\.(csv|xlsx)$/i, "");
+          return { ...fileOut(await storeFile(owner, toCsv(sheets[0]!.rows.map((r) => r.map((v) => v ?? ""))), `${base}.csv`, "made")), download: true };
+        }
+        return { ...fileOut(await makeSpreadsheet(owner, name, sheets)), download: true };
+      },
     }),
 
     /* ------------------------------ Pictures ------------------------------ */
